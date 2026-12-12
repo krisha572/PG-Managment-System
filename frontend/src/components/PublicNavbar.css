@@ -1,0 +1,186 @@
+.public-navbar {
+  width: 100%;
+  min-height: 78px;
+  padding: 14px 6%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  background: #ffffff;
+  box-shadow: 0 3px 18px rgba(15, 23, 42, 0.06);
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+}
+
+.public-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #172554;
+  font-size: 24px;
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.public-logo-icon {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #2563eb;
+  color: #ffffff;
+  border-radius: 11px;
+  font-size: 27px;
+}
+
+.public-nav-links {
+  display: flex;
+  align-items: center;
+  gap: 25px;
+}
+
+.public-nav-links a {
+  color: #475569;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: 0.3s;
+}
+
+.public-nav-links a:hover,
+.public-nav-links a.active {
+  color: #2563eb;
+}
+
+.public-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.public-login-btn,
+.public-register-btn {
+  padding: 9px 9px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: 0.3s;
+  white-space: nowrap;
+}
+
+.public-login-btn {
+  color: #2563eb;
+  border: 1px solid #2563eb;
+}
+
+.public-login-btn:hover {
+  background: #eff6ff;
+}
+
+.public-register-btn {
+  color: #ffffff;
+  background: #2563eb;
+  border: 1px solid #2563eb;
+}
+
+.public-register-btn:hover {
+  background: #1e40af;
+}
+
+/* Tablet */
+
+@media (max-width: 1050px) {
+  .public-navbar {
+    flex-wrap: wrap;
+  }
+
+  .public-nav-links {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+    padding-top: 10px;
+  }
+}
+
+/* Mobile */
+
+@media (max-width: 600px) {
+  .public-navbar {
+    padding: 14px 4%;
+    justify-content: center;
+  }
+
+  .public-logo {
+    width: 100%;
+    justify-content: center;
+    font-size: 22px;
+  }
+
+  .public-nav-links {
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .public-nav-links a {
+    font-size: 12px;
+  }
+
+  .public-nav-actions {
+    width: 100%;
+  }
+
+  .public-nav-actions a {
+    flex: 1;
+    text-align: center;
+    padding: 11px 8px;
+  }
+}
+.public-navbar {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 15px 4%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+}
+
+.public-nav-links {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: nowrap;
+}
+
+.public-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.public-login-btn,
+.public-register-btn {
+  padding: 10px 14px;
+  font-size: 13px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+@media (max-width: 900px) {
+  .public-navbar {
+    flex-wrap: wrap;
+  }
+
+  .public-nav-links {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+}

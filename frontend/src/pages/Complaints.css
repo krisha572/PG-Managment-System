@@ -1,0 +1,296 @@
+.complaints-page {
+  width: 100%;
+  padding: 5px 0;
+  color: #202b45;
+}
+
+.complaints-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 15px;
+  margin-bottom: 25px;
+}
+
+.complaints-header h2 {
+  font-size: 25px;
+  color: #172554;
+  margin: 0 0 7px;
+}
+
+.complaints-header p {
+  color: #7b849b;
+  font-size: 14px;
+  margin: 0;
+}
+
+.new-complaint-btn {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: #4f46e5;
+  color: white;
+  border: none;
+  border-radius: 9px;
+  padding: 12px 18px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.new-complaint-btn:hover {
+  background: #3730a3;
+}
+
+/* Statistics */
+.complaint-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 25px;
+}
+
+.complaint-stat-card {
+  background: white;
+  padding: 22px;
+  border-radius: 14px;
+  border: 1px solid #edf0f7;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  box-shadow: 0 4px 15px rgba(30, 50, 100, 0.04);
+}
+
+.complaint-stat-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.complaint-stat-icon.blue {
+  background: #e8efff;
+  color: #4169e1;
+}
+
+.complaint-stat-icon.orange {
+  background: #fff0df;
+  color: #ed963c;
+}
+
+.complaint-stat-icon.green {
+  background: #e2f8ed;
+  color: #16a36a;
+}
+
+.complaint-stat-card p {
+  color: #7b849b;
+  font-size: 13px;
+  margin: 0 0 8px;
+}
+
+.complaint-stat-card h2 {
+  color: #172554;
+  font-size: 25px;
+  margin: 0;
+}
+
+/* Complaint Form */
+.complaint-form-card {
+  background: white;
+  padding: 25px;
+  border-radius: 15px;
+  border: 1px solid #edf0f7;
+  margin-bottom: 25px;
+  box-shadow: 0 4px 15px rgba(30, 50, 100, 0.04);
+}
+
+.complaint-form-card h3,
+.complaint-history-card h3 {
+  color: #172554;
+  font-size: 19px;
+  margin: 0 0 22px;
+}
+
+.complaint-form-group {
+  margin-bottom: 18px;
+}
+
+.complaint-form-group label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: #35415e;
+  margin-bottom: 9px;
+}
+
+.complaint-form-group input,
+.complaint-form-group select,
+.complaint-form-group textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #dfe4ef;
+  border-radius: 9px;
+  outline: none;
+  font-size: 14px;
+  font-family: inherit;
+  color: #35415e;
+  background: white;
+}
+
+.complaint-form-group input:focus,
+.complaint-form-group select:focus,
+.complaint-form-group textarea:focus {
+  border-color: #6366f1;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+}
+
+.complaint-form-group textarea {
+  resize: vertical;
+  min-height: 100px;
+}
+
+.complaint-form-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.submit-complaint-btn,
+.cancel-complaint-btn {
+  padding: 12px 20px;
+  border: none;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.submit-complaint-btn {
+  background: #4f46e5;
+  color: white;
+}
+
+.submit-complaint-btn:hover {
+  background: #3730a3;
+}
+
+.cancel-complaint-btn {
+  background: #eef1f7;
+  color: #35415e;
+}
+
+/* Complaint History */
+.complaint-history-card {
+  background: white;
+  padding: 25px;
+  border-radius: 15px;
+  border: 1px solid #edf0f7;
+  box-shadow: 0 4px 15px rgba(30, 50, 100, 0.04);
+}
+
+.complaint-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.complaint-item {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 17px 0;
+  border-bottom: 1px solid #edf0f7;
+}
+
+.complaint-item:last-child {
+  border-bottom: none;
+}
+
+.complaint-item-icon {
+  width: 43px;
+  height: 43px;
+  min-width: 43px;
+  border-radius: 12px;
+  background: #eef0ff;
+  color: #4f46e5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.complaint-item-details {
+  flex: 1;
+  min-width: 0;
+}
+
+.complaint-item-details h4 {
+  color: #263451;
+  font-size: 14px;
+  margin: 0 0 7px;
+}
+
+.complaint-item-details p {
+  color: #8992a6;
+  font-size: 12px;
+  margin: 0;
+}
+
+.complaint-status {
+  padding: 7px 12px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.complaint-status.pending {
+  background: #fff0df;
+  color: #c47a20;
+}
+
+.complaint-status.in-progress {
+  background: #e8efff;
+  color: #4169e1;
+}
+
+.complaint-status.resolved {
+  background: #e2f8ed;
+  color: #15945d;
+}
+
+.no-complaints {
+  text-align: center;
+  padding: 35px 15px;
+  color: #8992a6;
+}
+
+.no-complaints p {
+  font-size: 14px;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .complaint-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .complaints-header h2 {
+    font-size: 22px;
+  }
+
+  .complaint-form-card,
+  .complaint-history-card {
+    padding: 18px;
+  }
+
+  .complaint-item {
+    flex-wrap: wrap;
+  }
+
+  .complaint-status {
+    margin-left: 58px;
+  }
+}

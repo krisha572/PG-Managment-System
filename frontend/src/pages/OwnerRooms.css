@@ -1,0 +1,791 @@
+.owner-rooms-page {
+  width: 100%;
+  color: #26345b;
+}
+
+.owner-rooms-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 25px;
+}
+
+.owner-rooms-heading h1 {
+  font-size: 27px;
+  margin: 0 0 7px;
+  color: #27346d;
+}
+
+.owner-rooms-heading p,
+.owner-room-table-heading p {
+  color: #78829c;
+  margin: 0;
+  font-size: 14px;
+}
+
+.owner-add-room-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 18px;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(120deg, #5265e8, #8a45d6);
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 5px 14px #6858d333;
+}
+
+.owner-room-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 17px;
+  margin-bottom: 25px;
+}
+
+.owner-room-stat {
+  background: white;
+  padding: 20px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  box-shadow: 0 4px 18px #34447712;
+  border: 1px solid #edf0fa;
+}
+
+.owner-room-stat-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.owner-room-stat-icon.purple {
+  color: #8050d8;
+  background: #f0e9ff;
+}
+
+.owner-room-stat-icon.green {
+  color: #159b72;
+  background: #e4f8ef;
+}
+
+.owner-room-stat-icon.blue {
+  color: #3478dc;
+  background: #e7f0ff;
+}
+
+.owner-room-stat-icon.orange {
+  color: #e58a32;
+  background: #fff1e2;
+}
+
+.owner-room-stat p {
+  color: #7c86a0;
+  font-size: 13px;
+  margin: 0 0 6px;
+}
+
+.owner-room-stat h2 {
+  color: #293765;
+  font-size: 25px;
+  margin: 0;
+}
+
+.owner-room-table-card {
+  background: white;
+  border-radius: 15px;
+  padding: 22px;
+  border: 1px solid #edf0fa;
+  box-shadow: 0 4px 18px #34447712;
+}
+
+.owner-room-table-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 22px;
+}
+
+.owner-room-table-heading h2 {
+  margin: 0 0 6px;
+  color: #293765;
+  font-size: 19px;
+}
+
+.owner-room-search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid #e1e5f2;
+  border-radius: 9px;
+  padding: 10px 12px;
+  color: #7783a0;
+  background: #fafbff;
+}
+
+.owner-room-search input {
+  border: none;
+  outline: none;
+  background: transparent;
+  width: 180px;
+  color: #293765;
+  font-size: 13px;
+}
+
+.owner-room-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.owner-room-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 750px;
+}
+
+.owner-room-table th {
+  background: #f2f3ff;
+  color: #58628b;
+  text-align: left;
+  padding: 14px 12px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.owner-room-table td {
+  padding: 16px 12px;
+  border-bottom: 1px solid #edf0f7;
+  color: #68738e;
+  font-size: 13px;
+}
+
+.owner-room-table td strong {
+  color: #354275;
+}
+
+.owner-room-rent {
+  display: inline-flex;
+  align-items: center;
+  color: #4d57c9;
+  font-weight: 600;
+}
+
+.owner-room-status {
+  display: inline-block;
+  padding: 6px 11px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.fully-occupied {
+  color: #16845e;
+  background: #e4f8ee;
+}
+
+.room-available {
+  color: #3472d0;
+  background: #e8f0ff;
+}
+
+.owner-room-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.owner-edit-btn,
+.owner-delete-btn {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.owner-edit-btn {
+  color: #5264d8;
+  background: #edf0ff;
+}
+
+.owner-delete-btn {
+  color: #e34d69;
+  background: #fff0f2;
+}
+
+.owner-no-rooms {
+  text-align: center;
+  padding: 30px !important;
+}
+
+.owner-room-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: #151b35a8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 15px;
+}
+
+.owner-room-modal {
+  background: white;
+  width: 100%;
+  max-width: 480px;
+  max-height: 90vh;
+  overflow-y: auto;
+  border-radius: 16px;
+  padding: 25px;
+  box-shadow: 0 15px 50px #0003;
+}
+
+.owner-room-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 22px;
+}
+
+.owner-room-modal-header h2 {
+  margin: 0 0 6px;
+  color: #303d78;
+  font-size: 21px;
+}
+
+.owner-room-modal-header p {
+  margin: 0;
+  color: #818ba4;
+  font-size: 13px;
+}
+
+.owner-modal-close {
+  border: none;
+  background: #f0edff;
+  color: #7252ce;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.owner-room-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 17px;
+}
+
+.owner-room-form-group label {
+  font-size: 13px;
+  color: #46527c;
+  font-weight: 600;
+}
+
+.owner-room-form-group input,
+.owner-room-form-group select {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #dfe3f1;
+  border-radius: 9px;
+  outline: none;
+  background: #fafbff;
+  color: #34416e;
+  font-size: 14px;
+}
+
+.owner-room-form-group input:focus,
+.owner-room-form-group select:focus {
+  border-color: #7160df;
+  box-shadow: 0 0 0 3px #7160df18;
+}
+
+.owner-room-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 13px;
+}
+
+.owner-room-form-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 23px;
+}
+
+.owner-cancel-btn,
+.owner-save-btn {
+  border: none;
+  border-radius: 9px;
+  padding: 11px 18px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.owner-cancel-btn {
+  color: #65708d;
+  background: #eef0f7;
+}
+
+.owner-save-btn {
+  color: white;
+  background: linear-gradient(120deg, #5265e8, #8a45d6);
+}
+
+@media (max-width: 900px) {
+  .owner-room-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .owner-rooms-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .owner-room-table-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .owner-room-search {
+    width: 100%;
+  }
+
+  .owner-room-search input {
+    width: 100%;
+  }
+
+  .owner-room-stats {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .owner-room-stat {
+    padding: 13px;
+    gap: 9px;
+  }
+
+  .owner-room-stat-icon {
+    width: 38px;
+    height: 38px;
+  }
+
+  .owner-room-stat h2 {
+    font-size: 20px;
+  }
+
+  .owner-room-stat p {
+    font-size: 11px;
+  }
+
+  .owner-room-modal {
+    padding: 18px;
+  }
+}.owner-rooms-page {
+  width: 100%;
+  color: #26345b;
+}
+
+.owner-rooms-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 25px;
+}
+
+.owner-rooms-heading h1 {
+  font-size: 27px;
+  margin: 0 0 7px;
+  color: #27346d;
+}
+
+.owner-rooms-heading p,
+.owner-room-table-heading p {
+  color: #78829c;
+  margin: 0;
+  font-size: 14px;
+}
+
+.owner-add-room-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 18px;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(120deg, #5265e8, #8a45d6);
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 5px 14px #6858d333;
+}
+
+.owner-room-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 17px;
+  margin-bottom: 25px;
+}
+
+.owner-room-stat {
+  background: white;
+  padding: 20px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  box-shadow: 0 4px 18px #34447712;
+  border: 1px solid #edf0fa;
+}
+
+.owner-room-stat-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.owner-room-stat-icon.purple {
+  color: #8050d8;
+  background: #f0e9ff;
+}
+
+.owner-room-stat-icon.green {
+  color: #159b72;
+  background: #e4f8ef;
+}
+
+.owner-room-stat-icon.blue {
+  color: #3478dc;
+  background: #e7f0ff;
+}
+
+.owner-room-stat-icon.orange {
+  color: #e58a32;
+  background: #fff1e2;
+}
+
+.owner-room-stat p {
+  color: #7c86a0;
+  font-size: 13px;
+  margin: 0 0 6px;
+}
+
+.owner-room-stat h2 {
+  color: #293765;
+  font-size: 25px;
+  margin: 0;
+}
+
+.owner-room-table-card {
+  background: white;
+  border-radius: 15px;
+  padding: 22px;
+  border: 1px solid #edf0fa;
+  box-shadow: 0 4px 18px #34447712;
+}
+
+.owner-room-table-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 22px;
+}
+
+.owner-room-table-heading h2 {
+  margin: 0 0 6px;
+  color: #293765;
+  font-size: 19px;
+}
+
+.owner-room-search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid #e1e5f2;
+  border-radius: 9px;
+  padding: 10px 12px;
+  color: #7783a0;
+  background: #fafbff;
+}
+
+.owner-room-search input {
+  border: none;
+  outline: none;
+  background: transparent;
+  width: 180px;
+  color: #293765;
+  font-size: 13px;
+}
+
+.owner-room-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.owner-room-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 750px;
+}
+
+.owner-room-table th {
+  background: #f2f3ff;
+  color: #58628b;
+  text-align: left;
+  padding: 14px 12px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.owner-room-table td {
+  padding: 16px 12px;
+  border-bottom: 1px solid #edf0f7;
+  color: #68738e;
+  font-size: 13px;
+}
+
+.owner-room-table td strong {
+  color: #354275;
+}
+
+.owner-room-rent {
+  display: inline-flex;
+  align-items: center;
+  color: #4d57c9;
+  font-weight: 600;
+}
+
+.owner-room-status {
+  display: inline-block;
+  padding: 6px 11px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.fully-occupied {
+  color: #16845e;
+  background: #e4f8ee;
+}
+
+.room-available {
+  color: #3472d0;
+  background: #e8f0ff;
+}
+
+.owner-room-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.owner-edit-btn,
+.owner-delete-btn {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.owner-edit-btn {
+  color: #5264d8;
+  background: #edf0ff;
+}
+
+.owner-delete-btn {
+  color: #e34d69;
+  background: #fff0f2;
+}
+
+.owner-no-rooms {
+  text-align: center;
+  padding: 30px !important;
+}
+
+.owner-room-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: #151b35a8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 15px;
+}
+
+.owner-room-modal {
+  background: white;
+  width: 100%;
+  max-width: 480px;
+  max-height: 90vh;
+  overflow-y: auto;
+  border-radius: 16px;
+  padding: 25px;
+  box-shadow: 0 15px 50px #0003;
+}
+
+.owner-room-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 22px;
+}
+
+.owner-room-modal-header h2 {
+  margin: 0 0 6px;
+  color: #303d78;
+  font-size: 21px;
+}
+
+.owner-room-modal-header p {
+  margin: 0;
+  color: #818ba4;
+  font-size: 13px;
+}
+
+.owner-modal-close {
+  border: none;
+  background: #f0edff;
+  color: #7252ce;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.owner-room-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 17px;
+}
+
+.owner-room-form-group label {
+  font-size: 13px;
+  color: #46527c;
+  font-weight: 600;
+}
+
+.owner-room-form-group input,
+.owner-room-form-group select {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #dfe3f1;
+  border-radius: 9px;
+  outline: none;
+  background: #fafbff;
+  color: #34416e;
+  font-size: 14px;
+}
+
+.owner-room-form-group input:focus,
+.owner-room-form-group select:focus {
+  border-color: #7160df;
+  box-shadow: 0 0 0 3px #7160df18;
+}
+
+.owner-room-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 13px;
+}
+
+.owner-room-form-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 23px;
+}
+
+.owner-cancel-btn,
+.owner-save-btn {
+  border: none;
+  border-radius: 9px;
+  padding: 11px 18px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.owner-cancel-btn {
+  color: #65708d;
+  background: #eef0f7;
+}
+
+.owner-save-btn {
+  color: white;
+  background: linear-gradient(120deg, #5265e8, #8a45d6);
+}
+
+@media (max-width: 900px) {
+  .owner-room-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .owner-rooms-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .owner-room-table-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .owner-room-search {
+    width: 100%;
+  }
+
+  .owner-room-search input {
+    width: 100%;
+  }
+
+  .owner-room-stats {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .owner-room-stat {
+    padding: 13px;
+    gap: 9px;
+  }
+
+  .owner-room-stat-icon {
+    width: 38px;
+    height: 38px;
+  }
+
+  .owner-room-stat h2 {
+    font-size: 20px;
+  }
+
+  .owner-room-stat p {
+    font-size: 11px;
+  }
+
+  .owner-room-modal {
+    padding: 18px;
+  }
+}

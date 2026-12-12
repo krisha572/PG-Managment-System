@@ -1,0 +1,411 @@
+.owner-reports-page {
+  min-height: 100vh;
+  padding: 25px;
+  background: #f5f7ff;
+  color: #252b42;
+}
+
+/* HEADER */
+
+.reports-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 25px;
+}
+
+.reports-header h2 {
+  margin: 0 0 7px;
+  font-size: 25px;
+  font-weight: 700;
+  color: #252b42;
+}
+
+.reports-header p {
+  margin: 0;
+  font-size: 14px;
+  color: #858ba3;
+}
+
+.reports-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.reports-refresh-btn,
+.reports-download-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 16px;
+  border: none;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.reports-refresh-btn {
+  background: #efedff;
+  color: #6655d9;
+}
+
+.reports-refresh-btn:hover {
+  background: #e2deff;
+}
+
+.reports-download-btn {
+  background: #6655d9;
+  color: white;
+}
+
+.reports-download-btn:hover {
+  background: #5140c2;
+}
+
+/* STATS GRID */
+
+.reports-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+  margin-bottom: 25px;
+}
+
+.report-stat-card {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 21px;
+  background: white;
+  border: 1px solid #edf0f7;
+  border-radius: 13px;
+  box-shadow: 0 4px 15px rgba(40, 50, 90, 0.04);
+}
+
+.report-stat-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  flex-shrink: 0;
+}
+
+.report-stat-icon.purple {
+  background: #efedff;
+  color: #6655d9;
+}
+
+.report-stat-icon.blue {
+  background: #eaf2ff;
+  color: #397bd8;
+}
+
+.report-stat-icon.green {
+  background: #e9f8f0;
+  color: #20a46b;
+}
+
+.report-stat-icon.orange {
+  background: #fff5e5;
+  color: #df9a28;
+}
+
+.report-stat-card p {
+  margin: 0 0 7px;
+  font-size: 13px;
+  color: #858ba3;
+}
+
+.report-stat-card h3 {
+  margin: 0 0 5px;
+  font-size: 22px;
+  font-weight: 700;
+  color: #252b42;
+  overflow-wrap: anywhere;
+}
+
+.report-stat-card small {
+  color: #9ba1b2;
+  font-size: 11px;
+}
+
+/* REPORT SECTION */
+
+.report-section {
+  padding: 23px;
+  margin-bottom: 22px;
+  background: white;
+  border: 1px solid #edf0f7;
+  border-radius: 14px;
+  box-shadow: 0 4px 15px rgba(40, 50, 90, 0.04);
+}
+
+.report-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 22px;
+}
+
+.report-section-header h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: #252b42;
+  font-size: 18px;
+}
+
+.report-section-header svg {
+  color: #6655d9;
+}
+
+/* OCCUPANCY */
+
+.occupancy-content {
+  display: flex;
+  align-items: center;
+  gap: 55px;
+  padding: 10px 15px;
+}
+
+.occupancy-circle {
+  width: 165px;
+  height: 165px;
+  border-radius: 50%;
+  background: conic-gradient(
+    #6655d9 0%,
+    #6655d9 var(--occupancy, 0%),
+    #eeeaff var(--occupancy, 0%),
+    #eeeaff 100%
+  );
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.occupancy-circle::before {
+  content: "";
+  position: absolute;
+  width: 125px;
+  height: 125px;
+  border-radius: 50%;
+  background: white;
+}
+
+.occupancy-circle h2,
+.occupancy-circle span {
+  position: relative;
+  z-index: 1;
+}
+
+.occupancy-circle h2 {
+  margin: 0 0 5px;
+  font-size: 29px;
+  color: #6655d9;
+}
+
+.occupancy-circle span {
+  font-size: 12px;
+  color: #858ba3;
+}
+
+.occupancy-details {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 30px;
+  flex: 1;
+}
+
+.occupancy-details div {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.occupancy-details span {
+  color: #858ba3;
+  font-size: 13px;
+}
+
+.occupancy-details strong {
+  color: #252b42;
+  font-size: 23px;
+}
+
+/* PAYMENT & COMPLAINT DETAILS */
+
+.report-details-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 17px;
+}
+
+.report-detail-box {
+  padding: 20px;
+  border: 1px solid #edf0f7;
+  border-radius: 11px;
+  background: #fafaff;
+}
+
+.report-detail-box span {
+  display: block;
+  margin-bottom: 10px;
+  color: #858ba3;
+  font-size: 13px;
+}
+
+.report-detail-box h3 {
+  margin: 0 0 7px;
+  font-size: 23px;
+  color: #252b42;
+}
+
+.report-detail-box small {
+  color: #9ba1b2;
+  font-size: 11px;
+}
+
+.green-text {
+  color: #20a46b !important;
+}
+
+.orange-text {
+  color: #df9a28 !important;
+}
+
+.blue-text {
+  color: #397bd8 !important;
+}
+
+/* TABLE */
+
+.reports-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.reports-table {
+  width: 100%;
+  min-width: 650px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.reports-table th {
+  padding: 15px;
+  background: #f7f7fc;
+  color: #777e97;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.reports-table td {
+  padding: 16px 15px;
+  border-bottom: 1px solid #f0f1f6;
+  color: #555c74;
+  font-size: 13px;
+}
+
+.reports-table tbody tr:hover {
+  background: #fafaff;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 1100px) {
+  .reports-stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .occupancy-details {
+    gap: 15px;
+  }
+}
+
+@media (max-width: 650px) {
+  .owner-reports-page {
+    padding: 15px;
+  }
+
+  .reports-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .reports-actions {
+    width: 100%;
+  }
+
+  .reports-refresh-btn,
+  .reports-download-btn {
+    flex: 1;
+    padding: 10px 8px;
+    font-size: 11px;
+  }
+
+  .reports-stats-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .report-stat-card {
+    padding: 13px 10px;
+    gap: 9px;
+  }
+
+  .report-stat-icon {
+    width: 37px;
+    height: 37px;
+  }
+
+  .report-stat-card h3 {
+    font-size: 18px;
+  }
+
+  .report-stat-card p {
+    font-size: 11px;
+  }
+
+  .report-section {
+    padding: 16px;
+  }
+
+  .report-section-header h3 {
+    font-size: 15px;
+  }
+
+  .occupancy-content {
+    flex-direction: column;
+    gap: 25px;
+  }
+
+  .occupancy-details {
+    width: 100%;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+
+  .occupancy-details span {
+    font-size: 11px;
+  }
+
+  .occupancy-details strong {
+    font-size: 19px;
+  }
+
+  .report-details-grid {
+    grid-template-columns: 1fr;
+  }
+}
