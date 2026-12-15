@@ -126,6 +126,16 @@ function App() {
           }
         />
 
+        {/* SUPER ADMIN PG MANAGEMENT */}
+        <Route
+          path="/pg-management"
+          element={
+            <SuperAdminProtectedRoute>
+              <PGManagement />
+            </SuperAdminProtectedRoute>
+          }
+        />
+
         {/* OLD DASHBOARD URL */}
         <Route
           path="/dashboard"
