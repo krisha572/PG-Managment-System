@@ -11,7 +11,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 
-import API from "../utils/api";
+import API from "../api";
 import "./Settings.css";
 
 const Settings = () => {
