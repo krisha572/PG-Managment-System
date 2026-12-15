@@ -8,22 +8,39 @@ import authRoutes from "./routes/authRoutes.js";
 import roomRoutes from "./routes/roomRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
 import paymentRoutes from "./routes/paymentRoutes.js";
-import complaintRoutes from "./routes/ComplaintsRoutes.js";
+import ComplaintsRoutes from "./routes/ComplaintsRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
-
 import superAdminRoutes from "./routes/superAdminRoutes.js";
 
 dotenv.config();
 
 const app = express();
+const PORT = process.env.PORT || 5000;
 
+// Allowed frontend URLs
+const allowedOrigins = [
+  "https://pg-managment-system.vercel.app",
+];
+
+// CORS configuration
 app.use(
   cors({
-    origin: "https://pg-managment-system.vercel.app",
+    origin: (origin, callback) => {
+      if (
+        !origin ||
+        allowedOrigins.includes(origin) ||
+        /^https:\/\/pg-managment-system-[a-z0-9-]+-krishafuletariya-4170s-projects\.vercel\.app$/i.test(origin)
+      ) {
+        callback(null, true);
+      } else {
+        callback(new Error("Not allowed by CORS"));
+      }
+    },
     credentials: true,
   })
 );
 
+// Middleware
 app.use(express.json());
 app.use(cookieParser());
 
@@ -32,25 +49,24 @@ app.use("/api/auth", authRoutes);
 app.use("/api/rooms", roomRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/payments", paymentRoutes);
-app.use("/api/complaints", complaintRoutes);
+app.use("/api/complaints", ComplaintsRoutes);
 app.use("/api/notifications", notificationRoutes);
-app.use("/api/superadmin", superAdminRoutes);
-// Backend Home
+app.use("/api/super-admin", superAdminRoutes);
+
+// Backend home route
 app.get("/", (req, res) => {
-  res.send("PG Hostel Management Backend Running");
+  res.status(200).send("PG Hostel Management Backend Running");
 });
 
-// Complaint Test
+// Complaint test route
 app.get("/api/complaints/test", (req, res) => {
   res.status(200).json({
     success: true,
-    message: "Complaint route working",
+    message: "Complaints API is working",
   });
 });
 
 // MongoDB Connection
-const PORT = process.env.PORT || 5000;
-
 mongoose
   .connect(process.env.MONGO_URI)
   .then(() => {
@@ -61,5 +77,5 @@ mongoose
     });
   })
   .catch((error) => {
-    console.error("MongoDB Error:", error.message);
+    console.error("MongoDB Connection Error:", error.message);
   });
