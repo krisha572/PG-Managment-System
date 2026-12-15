@@ -5,6 +5,7 @@ import "./SuperAdminDashboard.css";
 
 function SuperAdminDashboard() {
   const navigate = useNavigate();
+
   const [admin, setAdmin] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -25,6 +26,7 @@ function SuperAdminDashboard() {
         }
 
         setAdmin(response.data.user);
+
         localStorage.setItem(
           "user",
           JSON.stringify(response.data.user)
@@ -50,6 +52,7 @@ function SuperAdminDashboard() {
     } finally {
       localStorage.removeItem("token");
       localStorage.removeItem("user");
+
       navigate("/super-admin-login", { replace: true });
     }
   };
@@ -66,26 +69,75 @@ function SuperAdminDashboard() {
 
   return (
     <div className="super-admin-dashboard">
-      <aside className="super-admin-sidebar">
-        <h2>StayEase PG</h2>
-        <p>Super Admin</p>
 
-        <nav>
-          <div className="active">Dashboard</div>
-          <div>Owner Management</div>
-          <div>PG Management</div>
-          <div>Reports</div>
-          <div>Settings</div>
+      {/* Sidebar */}
+      <aside className="super-admin-sidebar">
+
+        <div className="super-admin-brand">
+          <h2>StayEase PG</h2>
+          <p>Super Admin</p>
+        </div>
+
+        <div className="super-admin-menu-title">
+          MAIN MENU
+        </div>
+
+        <nav className="super-admin-nav">
+
+          <div className="super-admin-menu-item active">
+            <span>▦</span>
+            Dashboard
+          </div>
+
+          <div className="super-admin-menu-item">
+            <span>♙</span>
+            Owner Management
+          </div>
+
+          <div className="super-admin-menu-item">
+            <span>▣</span>
+            PG Management
+          </div>
+
+          <div className="super-admin-menu-item">
+            <span>▤</span>
+            Reports
+          </div>
+
+          <div className="super-admin-menu-item">
+            <span>⚙️</span>
+            Settings
+          </div>
+
         </nav>
 
-        <button onClick={handleLogout}>Logout</button>
+        <button
+          className="super-admin-logout"
+          onClick={handleLogout}
+        >
+          Logout
+        </button>
+
       </aside>
 
+      {/* Main Content */}
       <main className="super-admin-main">
+
         <header className="super-admin-header">
           <div>
-            <h1>Super Admin Dashboard</h1>
+            <h1>Dashboard</h1>
             <p>Welcome, {admin.name}!</p>
+          </div>
+
+          <div className="super-admin-user">
+            <div className="super-admin-avatar">
+              {admin.name?.charAt(0).toUpperCase()}
+            </div>
+
+            <div>
+              <strong>{admin.name}</strong>
+              <small>Super Admin</small>
+            </div>
           </div>
         </header>
 
@@ -97,21 +149,27 @@ function SuperAdminDashboard() {
         </section>
 
         <section className="super-admin-cards">
+
           <div className="super-admin-card">
+            <div className="super-admin-card-icon">♙</div>
             <h3>Owner Management</h3>
             <p>Manage registered PG owners.</p>
           </div>
 
           <div className="super-admin-card">
+            <div className="super-admin-card-icon">▣</div>
             <h3>PG Management</h3>
             <p>Manage PG properties.</p>
           </div>
 
           <div className="super-admin-card">
+            <div className="super-admin-card-icon">▤</div>
             <h3>Reports</h3>
             <p>View overall project reports.</p>
           </div>
+
         </section>
+
       </main>
     </div>
   );
