@@ -28,6 +28,8 @@ import OwnerDashboard from "./pages/OwnerDashboard";
 import SuperAdminDashboard from "./pages/SuperAdminDashboard";
 import OwnerManagement from "./pages/OwnerManagementPage";
 import PGManagement from "./pages/PGManagement";
+import Reports from "./pages/Reports";
+import Settings from "./pages/Settings";
 
 // USER PROTECTED ROUTE
 function ProtectedRoute({ children }) {
@@ -116,7 +118,7 @@ function App() {
           }
         />
 
-        {/* SUPER ADMIN OWNER MANAGEMENT */}
+        {/* OWNER MANAGEMENT */}
         <Route
           path="/owner-management"
           element={
@@ -126,12 +128,32 @@ function App() {
           }
         />
 
-        {/* SUPER ADMIN PG MANAGEMENT */}
+        {/* PG MANAGEMENT */}
         <Route
           path="/pg-management"
           element={
             <SuperAdminProtectedRoute>
               <PGManagement />
+            </SuperAdminProtectedRoute>
+          }
+        />
+
+        {/* REPORTS */}
+        <Route
+          path="/reports"
+          element={
+            <SuperAdminProtectedRoute>
+              <Reports />
+            </SuperAdminProtectedRoute>
+          }
+        />
+
+        {/* SETTINGS */}
+        <Route
+          path="/settings"
+          element={
+            <SuperAdminProtectedRoute>
+              <Settings />
             </SuperAdminProtectedRoute>
           }
         />
