@@ -68,13 +68,17 @@ function OwnerManagement() {
   const handleStatus = async (owner) => {
     const action = owner.isActive ? "deactivate" : "activate";
 
-    if (!window.confirm('Are you sure you want to ${action} this owner?')) {
+    if (
+      !window.confirm(
+        `Are you sure you want to ${action} this owner?`
+      )
+    ) {
       return;
     }
 
     try {
       const response = await API.patch(
-        /super-admin/owners/'${owner._id}/status',
+        `/super-admin/owners/${owner._id}/status`,
         {
           isActive: !owner.isActive,
         }
@@ -97,10 +101,11 @@ function OwnerManagement() {
         }));
       }
 
-      alert(`Owner '${action}d successfully.`);
+      alert(`Owner ${action}d successfully.`);
     } catch (err) {
       alert(
-        err.response?.data?.message || "Unable to update owner status."
+        err.response?.data?.message ||
+          "Unable to update owner status."
       );
     }
   };
@@ -108,13 +113,15 @@ function OwnerManagement() {
   // DELETE OWNER
   const handleDelete = async (owner) => {
     const confirmDelete = window.confirm(
-      `Permanently delete '${owner.name}'? This action cannot be undone.`
+      `Permanently delete ${owner.name}? This action cannot be undone.`
     );
 
     if (!confirmDelete) return;
 
     try {
-      await API.delete(`/super-admin/owners/${owner._id}`);
+      await API.delete(
+        `/super-admin/owners/${owner._id}`
+      );
 
       setOwners((previous) =>
         previous.filter((item) => item._id !== owner._id)
@@ -127,7 +134,8 @@ function OwnerManagement() {
       alert("Owner deleted successfully.");
     } catch (err) {
       alert(
-        err.response?.data?.message || "Unable to delete owner."
+        err.response?.data?.message ||
+          "Unable to delete owner."
       );
     }
   };
@@ -198,6 +206,7 @@ function OwnerManagement() {
 
           <div className="owner-search-box">
             <Search size={19} />
+
             <input
               type="text"
               placeholder="Search owner by name, email or PG name..."
@@ -223,7 +232,7 @@ function OwnerManagement() {
           </div>
         )}
 
-        {/* TABLE */}
+        {/* OWNER TABLE */}
         <div className="owner-table-wrapper">
           <table className="owner-management-table">
 
@@ -256,11 +265,8 @@ function OwnerManagement() {
                   <tr key={owner._id}>
 
                     <td>{owner.name || "N/A"}</td>
-
                     <td>{owner.email || "N/A"}</td>
-
                     <td>{owner.pgName || "N/A"}</td>
-
                     <td>{owner.phone || "N/A"}</td>
 
                     <td>
@@ -291,7 +297,9 @@ function OwnerManagement() {
                           type="button"
                           className="owner-status-btn"
                           title={
-                            owner.isActive ? "Deactivate" : "Activate"
+                            owner.isActive
+                              ? "Deactivate"
+                              : "Activate"
                           }
                           onClick={() => handleStatus(owner)}
                         >
@@ -394,4 +402,4 @@ function OwnerManagement() {
   );
 }
 
-export default OwnerManagement;
+ownerManagement.propTypes = {};
