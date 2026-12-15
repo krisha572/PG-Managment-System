@@ -1,20 +1,16 @@
-/* ===== SUPER ADMIN DASHBOARD ===== */
-
 * {
   box-sizing: border-box;
 }
 
-.super-admin-dashboard {
+.super-admin-layout {
   display: flex;
   width: 100%;
   min-height: 100vh;
   background: #f4f5ff;
   font-family: Arial, sans-serif;
-  color: #292b4d;
-  overflow-x: hidden;
 }
 
-/* ===== SIDEBAR ===== */
+/* SIDEBAR */
 
 .super-admin-sidebar {
   width: 255px;
@@ -22,43 +18,34 @@
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  padding: 22px 15px;
-  color: white;
+  padding: 25px 15px;
   background: linear-gradient(
     180deg,
     #211b52 0%,
     #3430a0 55%,
     #087fcb 100%
   );
-  box-shadow: 4px 0 18px rgba(28, 25, 85, 0.15);
-  z-index: 100;
+  color: white;
 }
 
 .super-admin-brand {
-  padding: 5px 8px 30px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 5px 10px 30px;
 }
 
 .super-admin-brand h2 {
-  margin: 0 0 7px;
-  color: white;
+  margin: 0;
   font-size: 21px;
 }
 
-.super-admin-brand p {
-  margin: 0;
-  color: #c7c7f5;
-  font-size: 12px;
-}
-
 .super-admin-menu-title {
-  padding: 0 12px 13px;
-  color: #b8b6e9;
+  margin: 10px 10px 15px;
   font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 1.5px;
+  letter-spacing: 1px;
+  color: #c7c4ee;
 }
-
-/* ===== MENU ===== */
 
 .super-admin-nav {
   display: flex;
@@ -68,255 +55,220 @@
 
 .super-admin-menu-item {
   width: 100%;
-  min-height: 47px;
   display: flex;
   align-items: center;
   gap: 13px;
-  padding: 12px 14px;
+  padding: 14px;
   border: none;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.09);
-  color: #e8eaff;
+  border-radius: 8px;
+  background: transparent;
+  color: white;
   text-align: left;
   font-size: 14px;
-  font-weight: 600;
   cursor: pointer;
-  transition: 0.25s;
+  transition: 0.2s;
 }
 
-.super-admin-menu-item span {
-  width: 22px;
-  font-size: 18px;
-  text-align: center;
-}
-
-.super-admin-menu-item:hover {
-  background: rgba(255, 255, 255, 0.2);
-  transform: translateX(3px);
-}
-
+.super-admin-menu-item:hover,
 .super-admin-menu-item.active {
-  color: white;
   background: linear-gradient(110deg, #7564ed, #168ee9);
-  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.15);
 }
-
-/* ===== LOGOUT ===== */
-
-.super-admin-logout {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: auto;
-  padding: 12px;
-  border: none;
-  border-radius: 9px;
-  color: white;
-  background: rgba(255, 255, 255, 0.1);
-  cursor: pointer;
-  font-size: 13px;
-}
-
-.super-admin-logout:hover {
-  background: rgba(255, 255, 255, 0.2);
-}
-
-/* ===== MAIN AREA ===== */
-
-.super-admin-main {
-  flex: 1;
-  min-width: 0;
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  padding: 28px;
-  background: #f4f5ff;
-}
-
-/* ===== HEADER ===== */
-
-.super-admin-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 15px;
-  flex-wrap: wrap;
-  margin-bottom: 25px;
-}
-
-.super-admin-header h1 {
-  margin: 0 0 7px;
-  color: #27294c;
-  font-size: 26px;
-}
-
-.super-admin-header p {
-  margin: 0;
-  color: #8588a2;
-  font-size: 13px;
-}
-
-/* ===== ADMIN PROFILE ===== */
 
 .super-admin-user {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 9px 14px;
-  border-radius: 10px;
-  background: white;
-  box-shadow: 0 4px 12px rgba(40, 40, 90, 0.05);
+  gap: 12px;
+  margin-top: auto;
+  padding: 20px 8px;
+  border-top: 1px solid rgba(255,255,255,0.2);
 }
 
 .super-admin-avatar {
-  width: 39px;
-  height: 39px;
-  display: grid;
-  place-items: center;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   border-radius: 50%;
-  background: linear-gradient(135deg, #927cff, #21a7ed);
-  color: white;
-  font-weight: 700;
-}
-
-.super-admin-user strong,
-.super-admin-user small {
-  display: block;
+  background: #7564ed;
+  font-size: 18px;
+  font-weight: bold;
 }
 
 .super-admin-user strong {
-  color: #292b4d;
   font-size: 13px;
 }
 
-.super-admin-user small {
-  margin-top: 4px;
-  color: #8588a2;
+.super-admin-user p {
+  margin: 5px 0 0;
   font-size: 11px;
+  color: #d2d0ed;
 }
 
-/* ===== WELCOME ===== */
+.super-admin-logout {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 13px;
+  border: none;
+  border-radius: 8px;
+  background: rgba(255,255,255,0.12);
+  color: white;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.super-admin-logout:hover {
+  background: rgba(255,255,255,0.23);
+}
+
+/* MAIN DASHBOARD */
+
+.super-admin-main {
+  flex: 1;
+  min-width: 0;
+  padding: 35px;
+  overflow-x: hidden;
+}
 
 .super-admin-welcome {
-  padding: 25px;
-  margin-bottom: 23px;
-  border: 1px solid #ededfa;
-  border-radius: 13px;
-  background: white;
-  box-shadow: 0 4px 15px rgba(40, 40, 100, 0.045);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 30px;
 }
 
-.super-admin-welcome h2 {
-  margin: 0 0 9px;
-  color: #292c50;
-  font-size: 21px;
+.super-admin-welcome h1 {
+  margin: 0 0 10px;
+  color: #211b52;
+  font-size: 27px;
 }
 
 .super-admin-welcome p {
   margin: 0;
-  color: #8588a1;
-  font-size: 13px;
+  color: #777;
+  font-size: 14px;
 }
 
-/* ===== DASHBOARD CARDS ===== */
+/* DASHBOARD CARDS */
 
 .super-admin-cards {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 17px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
 }
 
 .super-admin-card {
-  min-width: 0;
-  padding: 22px 18px;
-  min-height: 155px;
+  display: block;
+  width: 100%;
+  min-height: 190px;
+  padding: 25px;
   border: 1px solid #ededfa;
   border-radius: 13px;
   background: white;
-  box-shadow: 0 4px 15px rgba(40, 40, 100, 0.045);
-  transition: 0.25s;
+  color: #555;
   text-align: left;
+  cursor: pointer;
+  box-shadow: 0 4px 15px rgba(40, 40, 100, 0.045);
+  transition: 0.2s;
 }
 
 .super-admin-card:hover {
   transform: translateY(-4px);
-  box-shadow: 0 8px 20px rgba(40, 40, 100, 0.1);
+  box-shadow: 0 8px 22px rgba(40, 40, 100, 0.10);
 }
 
 .super-admin-card-icon {
-  width: 43px;
-  height: 43px;
-  display: grid;
-  place-items: center;
-  margin-bottom: 14px;
+  width: 52px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 18px;
   border-radius: 12px;
-  background: #efebff;
-  color: #6d56d9;
-  font-size: 21px;
+  background: #eeecff;
+  color: #6254d9;
 }
 
 .super-admin-card h3 {
-  margin: 0 0 9px;
-  color: #292c50;
-  font-size: 16px;
+  margin: 0 0 10px;
+  color: #211b52;
+  font-size: 18px;
 }
 
 .super-admin-card p {
-  margin: 0;
-  color: #8588a1;
-  font-size: 12px;
-  line-height: 1.6;
+  margin: 0 0 17px;
+  color: #777;
+  font-size: 13px;
+  line-height: 1.5;
 }
 
-/* ===== LOADING ===== */
+.super-admin-card span {
+  color: #6254d9;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+/* LOADING */
 
 .super-admin-loading {
   min-height: 100vh;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 15px;
   background: #f4f5ff;
-  color: #6252cf;
-  font-size: 17px;
-  font-weight: 600;
+  color: #3430a0;
 }
 
-/* ===== RESPONSIVE ===== */
+.super-admin-loading button {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 7px;
+  background: #6254d9;
+  color: white;
+  cursor: pointer;
+}
 
-@media (max-width: 1000px) {
-  .super-admin-cards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+.loading-icon {
+  animation: superAdminSpin 1s linear infinite;
+}
+
+@keyframes superAdminSpin {
+  to {
+    transform: rotate(360deg);
   }
 }
 
-@media (max-width: 750px) {
-  .super-admin-dashboard {
+/* RESPONSIVE */
+
+@media (max-width: 768px) {
+  .super-admin-layout {
     flex-direction: column;
   }
 
   .super-admin-sidebar {
     width: 100%;
-    min-width: 0;
+    min-width: 100%;
     min-height: auto;
   }
 
+  .super-admin-user {
+    margin-top: 20px;
+  }
+
   .super-admin-main {
-    width: 100%;
-    padding: 18px;
+    padding: 20px;
   }
 
   .super-admin-cards {
     grid-template-columns: 1fr;
   }
-}
 
-@media (max-width: 480px) {
-  .super-admin-header h1 {
+  .super-admin-welcome h1 {
     font-size: 22px;
-  }
-
-  .super-admin-welcome {
-    padding: 18px;
   }
 }
