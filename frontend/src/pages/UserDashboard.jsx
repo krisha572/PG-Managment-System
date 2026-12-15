@@ -60,6 +60,7 @@ function UserDashboard() {
         setPayments(paymentRes.data.payments || []);
       } catch (err) {
         console.error("Dashboard Error:", err);
+
         setError(
           err.response?.data?.message || "Unable to load data"
         );
@@ -92,15 +93,21 @@ function UserDashboard() {
   const formatCurrency = (amount) =>
     `₹${Number(amount || 0).toLocaleString("en-IN")}`;
 
-  const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-    window.location.href = "/login";
+  // LOGOUT FUNCTION
+  const handleLogout = async () => {
+    try {
+      await API.post("/auth/logout");
+    } catch (error) {
+      console.error("Logout Error:", error);
+    } finally {
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+      window.location.href = "/login";
+    }
   };
 
   return (
     <div className="user-dashboard">
-
       {sidebarOpen && (
         <div
           className="sidebar-overlay"
@@ -156,7 +163,10 @@ function UserDashboard() {
           })}
         </div>
 
-        <button className="logout-btn" onClick={handleLogout}>
+        <button
+          className="logout-btn"
+          onClick={handleLogout}
+        >
           <LogOut size={20} />
           <span>Logout</span>
         </button>
@@ -164,10 +174,8 @@ function UserDashboard() {
 
       {/* MAIN CONTENT */}
       <main className="user-main">
-
         {/* NAVBAR */}
         <header className="user-topbar">
-
           <div className="topbar-left">
             <button
               className="mobile-menu"
@@ -195,21 +203,17 @@ function UserDashboard() {
               <span>Tenant</span>
             </div>
           </div>
-
         </header>
 
         {/* PAGE CONTENT */}
         <section className="user-content">
-
           {activeMenu === "Dashboard" ? (
-
             loading ? (
               <p>Loading dashboard...</p>
             ) : error ? (
               <p>{error}</p>
             ) : (
               <>
-
                 {/* WELCOME */}
                 <div className="welcome-section">
                   <div>
@@ -222,7 +226,6 @@ function UserDashboard() {
 
                 {/* STAT CARDS */}
                 <div className="user-stats-grid">
-
                   <div className="user-stat-card">
                     <div className="stat-icon blue">
                       <BedDouble size={23} />
@@ -278,12 +281,10 @@ function UserDashboard() {
                       <span>Complaint tracking pending</span>
                     </div>
                   </div>
-
                 </div>
 
                 {/* ROOM DETAILS */}
                 <div className="user-room-card">
-
                   <div className="user-section-heading">
                     <h2>My Room Details</h2>
 
@@ -295,7 +296,6 @@ function UserDashboard() {
                   </div>
 
                   <div className="room-detail-grid">
-
                     <div>
                       <span>Room Number</span>
                       <h3>
@@ -325,7 +325,6 @@ function UserDashboard() {
                         {room?.floor ?? "Not Assigned"}
                       </h3>
                     </div>
-
                   </div>
 
                   <div className="room-status">
@@ -334,12 +333,10 @@ function UserDashboard() {
                       ? "Room Assigned"
                       : "Waiting for Room Assignment"}
                   </div>
-
                 </div>
 
                 {/* RECENT PAYMENTS */}
                 <div className="user-activities">
-
                   <div className="user-section-heading">
                     <h2>Recent Payments</h2>
 
@@ -375,26 +372,18 @@ function UserDashboard() {
                       </div>
                     ))
                   )}
-
                 </div>
-
               </>
             )
-
           ) : activeMenu === "My Room" ? (
             <MyRoom />
-
           ) : activeMenu === "Payments" ? (
             <Payments />
-
           ) : activeMenu === "Complaints" ? (
             <Complaints />
-
           ) : activeMenu === "My Profile" ? (
             <MyProfile />
-
           ) : null}
-
         </section>
       </main>
     </div>

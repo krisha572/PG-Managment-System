@@ -13,17 +13,17 @@ function Register() {
     email: "",
     phone: "",
     password: "",
-    confirmPassword: ""
+    confirmPassword: "",
   });
 
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value
-    });
+    setFormData((previous) => ({
+      ...previous,
+      [e.target.name]: e.target.value,
+    }));
   };
 
   const handleSubmit = async (e) => {
@@ -39,22 +39,30 @@ function Register() {
 
     try {
       const response = await API.post("/auth/register", {
-        name: formData.name,
-        email: formData.email,
-        phone: formData.phone,
-        password: formData.password
+        name: formData.name.trim(),
+        email: formData.email.trim().toLowerCase(),
+        phone: formData.phone.trim(),
+        password: formData.password,
       });
 
       const data = response.data;
 
+      if (!data.token || !data.user) {
+        throw new Error("Registration response is incomplete.");
+      }
+
+      // Save login information
       localStorage.setItem("token", data.token);
       localStorage.setItem("user", JSON.stringify(data.user));
 
-      navigate("/dashboard");
+      // Open User Dashboard
+      navigate("/user-dashboard", { replace: true });
 
     } catch (err) {
       setError(
-        err.response?.data?.message || "Registration failed!"
+        err.response?.data?.message ||
+        err.message ||
+        "Registration failed!"
       );
     } finally {
       setLoading(false);
@@ -85,6 +93,7 @@ function Register() {
               placeholder="Enter your full name"
               value={formData.name}
               onChange={handleChange}
+              autoComplete="name"
               required
             />
 
@@ -95,6 +104,7 @@ function Register() {
               placeholder="Enter your email"
               value={formData.email}
               onChange={handleChange}
+              autoComplete="email"
               required
             />
 
@@ -105,6 +115,7 @@ function Register() {
               placeholder="Enter your phone number"
               value={formData.phone}
               onChange={handleChange}
+              autoComplete="tel"
               required
             />
 
@@ -115,6 +126,7 @@ function Register() {
               placeholder="Create a password"
               value={formData.password}
               onChange={handleChange}
+              autoComplete="new-password"
               required
             />
 
@@ -125,6 +137,7 @@ function Register() {
               placeholder="Confirm your password"
               value={formData.confirmPassword}
               onChange={handleChange}
+              autoComplete="new-password"
               required
             />
 
@@ -133,7 +146,9 @@ function Register() {
             )}
 
             <button type="submit" disabled={loading}>
-              {loading ? "Creating Account..." : "Create My Account →"}
+              {loading
+                ? "Creating Account..."
+                : "Create My Account →"}
             </button>
           </form>
 

@@ -21,10 +21,14 @@ function UserLogin() {
     try {
       const response = await API.post("/auth/login", {
         email: email.trim().toLowerCase(),
-        password: password,
+        password,
       });
 
       const data = response.data;
+
+      if (!data.user || !data.token) {
+        throw new Error("Login response is incomplete.");
+      }
 
       if (data.user.role !== "User") {
         setError("Please use the Owner Login.");
@@ -34,12 +38,15 @@ function UserLogin() {
       localStorage.setItem("token", data.token);
       localStorage.setItem("user", JSON.stringify(data.user));
 
-      navigate("/user-dashboard");
+      navigate("/user-dashboard", { replace: true });
+
     } catch (err) {
-      console.log("LOGIN ERROR:", err.response?.data || err.message);
+      console.error("USER LOGIN ERROR:", err.response?.data || err.message);
 
       setError(
-        err.response?.data?.message || "Login failed. Please try again."
+        err.response?.data?.message ||
+        err.message ||
+        "Login failed. Please try again."
       );
     } finally {
       setLoading(false);
@@ -69,6 +76,7 @@ function UserLogin() {
               placeholder="Enter your email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              autoComplete="email"
               required
             />
 
@@ -78,6 +86,7 @@ function UserLogin() {
               placeholder="Enter your password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              autoComplete="current-password"
               required
             />
 

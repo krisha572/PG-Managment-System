@@ -4,6 +4,7 @@ import API from "../api";
 import PublicNavbar from "../components/PublicNavbar";
 import PublicFooter from "../components/PublicFooter";
 import "./OwnerLoging.css";
+
 function OwnerLoging() {
   const navigate = useNavigate();
 
@@ -26,14 +27,13 @@ function OwnerLoging() {
 
       const response = await API.post("/auth/login", {
         email: email.trim().toLowerCase(),
-        password: password,
+        password,
       });
 
       const { token, user } = response.data;
 
       if (!token || !user) {
-        setError("Invalid server response. Please try again.");
-        return;
+        throw new Error("Invalid server response. Please try again.");
       }
 
       if (user.role !== "Owner") {
@@ -41,17 +41,20 @@ function OwnerLoging() {
         return;
       }
 
+      // Save Owner login information
       localStorage.setItem("token", token);
       localStorage.setItem("user", JSON.stringify(user));
 
+      // Open Owner Dashboard
       navigate("/owner-dashboard", { replace: true });
 
     } catch (err) {
-      console.error("Owner Login Error:", err);
+      console.error("OWNER LOGIN ERROR:", err);
 
       setError(
         err.response?.data?.message ||
-        "Unable to login. Please check your internet connection."
+        err.message ||
+        "Unable to login. Please try again."
       );
     } finally {
       setLoading(false);

@@ -3,38 +3,44 @@ import User from "../models/User.js";
 
 export const protect = async (req, res, next) => {
   try {
-    let token;
+    const authHeader = req.headers.authorization;
 
-    if (
-      req.headers.authorization &&
-      req.headers.authorization.startsWith("Bearer")
-    ) {
-      token = req.headers.authorization.split(" ")[1];
-    }
-
-    if (!token) {
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
       return res.status(401).json({
         success: false,
-        message: "Not authorized, token missing"
+        message: "Not authorized. Token missing.",
       });
     }
+
+    const token = authHeader.split(" ")[1];
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-    req.user = await User.findById(decoded.id).select("-password");
+    const user = await User.findById(decoded.id).select("-password");
 
-    if (!req.user) {
+    if (!user) {
       return res.status(401).json({
         success: false,
-        message: "User not found"
+        message: "User not found.",
       });
     }
 
+    if (user.isActive === false) {
+      return res.status(403).json({
+        success: false,
+        message: "Account is inactive.",
+      });
+    }
+
+    req.user = user;
+
     next();
   } catch (error) {
+    console.error("AUTH ERROR:", error.message);
+
     return res.status(401).json({
       success: false,
-      message: "Invalid or expired token"
+      message: "Invalid token. Please login again.",
     });
   }
 };
@@ -46,6 +52,6 @@ export const ownerOnly = (req, res, next) => {
 
   return res.status(403).json({
     success: false,
-    message: "Owner access only"
+    message: "Owner access only.",
   });
 };

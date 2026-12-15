@@ -64,13 +64,12 @@ function OwnerDashboard() {
       setRooms(roomData);
       setUsers(userData);
       setPayments(paymentData);
-
     } catch (err) {
       console.error("Dashboard API Error:", err);
 
       setError(
         err.response?.data?.message ||
-        "Dashboard data load nahi ho paya."
+          "Dashboard data load nahi ho paya."
       );
     } finally {
       setLoading(false);
@@ -80,6 +79,19 @@ function OwnerDashboard() {
   useEffect(() => {
     fetchDashboardData();
   }, []);
+
+  // LOGOUT FUNCTION
+  const handleLogout = async () => {
+    try {
+      await API.post("/auth/logout");
+    } catch (error) {
+      console.error("Logout Error:", error);
+    } finally {
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+      window.location.href = "/owner-login";
+    }
+  };
 
   // ROOM CALCULATIONS
 
@@ -106,9 +118,10 @@ function OwnerDashboard() {
     totalBeds - occupiedBeds
   );
 
-  const occupancyRate = totalBeds > 0
-    ? Math.round((occupiedBeds / totalBeds) * 100)
-    : 0;
+  const occupancyRate =
+    totalBeds > 0
+      ? Math.round((occupiedBeds / totalBeds) * 100)
+      : 0;
 
   const activeRooms = rooms.filter(
     (room) => room.isActive !== false
@@ -185,7 +198,6 @@ function OwnerDashboard() {
     if (activeMenu === "Dashboard") {
       return (
         <div className="owner-dashboard-content">
-
           <div className="owner-welcome">
             <div>
               <h1>Welcome Back, Owner!</h1>
@@ -214,11 +226,9 @@ function OwnerDashboard() {
             </div>
           ) : (
             <>
-
               {/* ROOM STATISTICS */}
 
               <div className="owner-stats-grid">
-
                 <div className="owner-stat-card">
                   <div className="owner-stat-icon purple">
                     <BedDouble size={25} />
@@ -274,13 +284,11 @@ function OwnerDashboard() {
                     </span>
                   </div>
                 </div>
-
               </div>
 
               {/* PAYMENT STATISTICS */}
 
               <div className="owner-stats-grid">
-
                 <div className="owner-stat-card">
                   <div className="owner-stat-icon green">
                     <IndianRupee size={25} />
@@ -324,13 +332,11 @@ function OwnerDashboard() {
                     <span>All Payment Records</span>
                   </div>
                 </div>
-
               </div>
 
               {/* ROOM OVERVIEW */}
 
               <div className="owner-dashboard-grid">
-
                 <div className="owner-panel-card">
                   <div className="owner-panel-heading">
                     <div>
@@ -395,7 +401,6 @@ function OwnerDashboard() {
                     </div>
                   </div>
                 </div>
-
               </div>
 
               {/* ROOM DETAILS */}
@@ -480,7 +485,9 @@ function OwnerDashboard() {
                             <td>{payment.user?.name || "Resident"}</td>
                             <td>{formatAmount(payment.amount)}</td>
                             <td>
-                              {new Date(payment.paymentDate).toLocaleDateString("en-IN")}
+                              {new Date(
+                                payment.paymentDate
+                              ).toLocaleDateString("en-IN")}
                             </td>
                             <td>{payment.paymentMethod}</td>
                             <td>{payment.status}</td>
@@ -497,7 +504,6 @@ function OwnerDashboard() {
                   </table>
                 </div>
               </div>
-
             </>
           )}
         </div>
@@ -512,6 +518,7 @@ function OwnerDashboard() {
             <p>Manage your PG {activeMenu.toLowerCase()} here.</p>
           </div>
         </div>
+
         <div className="owner-panel-card owner-placeholder">
           <h2>{activeMenu} Management</h2>
           <p>This section will be developed next.</p>
@@ -522,7 +529,6 @@ function OwnerDashboard() {
 
   return (
     <div className="owner-layout">
-
       {sidebarOpen && (
         <div
           className="owner-sidebar-overlay"
@@ -531,7 +537,6 @@ function OwnerDashboard() {
       )}
 
       <aside className={`owner-sidebar ${sidebarOpen ? "open" : ""}`}>
-
         <div className="owner-logo">
           <div className="owner-logo-icon">
             <BedDouble size={25} />
@@ -575,7 +580,6 @@ function OwnerDashboard() {
         </nav>
 
         <div className="owner-sidebar-bottom">
-
           <div className="owner-admin-card">
             <div className="owner-admin-avatar">O</div>
             <div>
@@ -586,23 +590,16 @@ function OwnerDashboard() {
 
           <button
             className="owner-logout"
-            onClick={() => {
-              localStorage.removeItem("token");
-              localStorage.removeItem("user");
-              window.location.href = "/owner-login";
-            }}
+            onClick={handleLogout}
           >
             <LogOut size={18} />
             <span>Logout</span>
           </button>
-
         </div>
       </aside>
 
       <main className="owner-main">
-
         <header className="owner-navbar">
-
           <div className="owner-navbar-left">
             <button
               className="owner-menu-toggle"
@@ -631,13 +628,11 @@ function OwnerDashboard() {
               </div>
             </div>
           </div>
-
         </header>
 
         <section className="owner-main-body">
           {renderPage()}
         </section>
-
       </main>
     </div>
   );

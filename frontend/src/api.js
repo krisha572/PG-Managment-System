@@ -1,37 +1,110 @@
 import axios from "axios";
 
+const BASE_URL =
+  "https://pg-managment-system-7f77.onrender.com/api";
+
 const API = axios.create({
-  baseURL: "https://pg-managment-system-7f77.onrender.com/api",
+  baseURL: BASE_URL,
+  withCredentials: true,
   headers: {
     "Content-Type": "application/json",
   },
-  timeout: 30000,
 });
 
-// Automatically attach login token
-API.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem("token");
+// Add access token to requests
+API.interceptors.request.use((config) => {
+  const token = localStorage.getItem("token");
 
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
 
-    return config;
-  },
-  (error) => Promise.reject(error)
-);
+  return config;
+});
 
-// Handle API errors
+let isRefreshing = false;
+let refreshSubscribers = [];
+
+const subscribeTokenRefresh = (callback) => {
+  refreshSubscribers.push(callback);
+};
+
+const onRefreshed = (token) => {
+  refreshSubscribers.forEach((callback) => callback(token));
+  refreshSubscribers = [];
+};
+
+const onRefreshFailed = () => {
+  refreshSubscribers.forEach((callback) => callback(null));
+  refreshSubscribers = [];
+};
+
+// Automatically refresh token after authentication failure
 API.interceptors.response.use(
   (response) => response,
-  (error) => {
-    console.error(
-      "API Error:",
-      error.response?.data || error.message
-    );
+  async (error) => {
+    const originalRequest = error.config;
 
-    return Promise.reject(error);
+    if (!error.response || error.response.status !== 401) {
+      return Promise.reject(error);
+    }
+
+    const url = originalRequest?.url || "";
+
+    if (
+      url.includes("/auth/login") ||
+      url.includes("/auth/register") ||
+      url.includes("/auth/refresh") ||
+      url.includes("/auth/logout") ||
+      originalRequest?._retry
+    ) {
+      return Promise.reject(error);
+    }
+
+    originalRequest._retry = true;
+
+    if (isRefreshing) {
+      return new Promise((resolve, reject) => {
+        subscribeTokenRefresh((token) => {
+          if (!token) {
+            reject(error);
+            return;
+          }
+
+          originalRequest.headers.Authorization = `Bearer ${token}`;
+          resolve(API(originalRequest));
+        });
+      });
+    }
+
+    isRefreshing = true;
+
+    try {
+      const response = await axios.post(
+        `${BASE_URL}/auth/refresh`,
+        {},
+        { withCredentials: true }
+      );
+
+      const newToken = response.data.token;
+
+      localStorage.setItem("token", newToken);
+
+      onRefreshed(newToken);
+
+      originalRequest.headers.Authorization = `Bearer ${newToken}`;
+
+      return API(originalRequest);
+    } catch (refreshError) {
+      onRefreshFailed();
+
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+
+      return Promise.reject(refreshError);
+    } finally {
+      isRefreshing = false;
+    }
   }
 );
 
