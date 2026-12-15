@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-
 import {
   ArrowLeft,
   Search,
   Building2,
   RefreshCw,
+  Eye,
+  X,
 } from "lucide-react";
 
 import API from "../api";
@@ -14,26 +15,46 @@ import "./PGManagement.css";
 function PGManagement() {
   const navigate = useNavigate();
 
-  const [owners, setOwners] = useState([]);
+  const [pgs, setPgs] = useState([]);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [selectedPG, setSelectedPG] = useState(null);
 
-  // FETCH ALL PG DETAILS
-  const fetchPGs = async () => {
+  const fetchPGs = async (searchValue = search) => {
     try {
       setLoading(true);
       setError("");
 
-      const response = await API.get("/super-admin/owners");
+      const response = await API.get(
+        "/super-admin/owners?search=" +
+          encodeURIComponent(searchValue)
+      );
 
-      setOwners(response.data.owners || []);
+      const owners = response.data.owners || response.data;
+
+      const uniquePGs = [];
+      const seen = new Set();
+
+      owners.forEach((owner) => {
+        const pgName = owner.pgName || "StayEase PG";
+        const key = pgName.toLowerCase() + "-" + (owner.address || "").toLowerCase();
+
+        if (!seen.has(key)) {
+          seen.add(key);
+          uniquePGs.push({
+            ...owner,
+            pgName,
+            ownerName: owner.name,
+          });
+        }
+      });
+
+      setPgs(uniquePGs);
     } catch (err) {
-      console.error("PG MANAGEMENT ERROR:", err);
-
       setError(
         err.response?.data?.message ||
-        "Unable to load PG details."
+          "PG details load nahi ho paayi."
       );
     } finally {
       setLoading(false);
@@ -41,29 +62,18 @@ function PGManagement() {
   };
 
   useEffect(() => {
-    fetchPGs();
+    fetchPGs("");
   }, []);
 
-  // SEARCH PG DETAILS
-  const filteredOwners = useMemo(() => {
-    const value = search.trim().toLowerCase();
+  const handleSearch = (value) => {
+    setSearch(value);
+    fetchPGs(value);
+  };
 
-    if (!value) return owners;
+  const handleRefresh = () => {
+    fetchPGs(search);
+  };
 
-    return owners.filter((owner) =>
-      [
-        owner.pgName,
-        owner.name,
-        owner.email,
-        owner.phone,
-        owner.address,
-      ].some((field) =>
-        String(field || "").toLowerCase().includes(value)
-      )
-    );
-  }, [owners, search]);
-
-  // BACK TO SUPER ADMIN DASHBOARD
   const handleBack = () => {
     navigate("/super-admin-dashboard", { replace: true });
   };
@@ -71,119 +81,89 @@ function PGManagement() {
   return (
     <div className="pg-management-page">
 
-      {/* HEADER */}
-
       <div className="pg-management-header">
-
         <div>
-          <h2>PG Management</h2>
-          <p>Manage and view all registered PG details.</p>
+          <h1>PG Management</h1>
+          <p>Manage and view all registered PG details</p>
         </div>
 
         <button
-          type="button"
           className="pg-back-button"
           onClick={handleBack}
         >
-          <ArrowLeft size={17} />
+          <ArrowLeft size={18} />
           Back to Dashboard
         </button>
-
       </div>
-
-      {/* STATISTICS */}
 
       <div className="pg-management-stats">
-
         <div className="pg-stat-card">
-          <Building2 size={25} />
+          <div className="pg-stat-icon">
+            <Building2 size={25} />
+          </div>
           <div>
-            <h3>{owners.length}</h3>
-            <p>Total PG Records</p>
+            <h3>{pgs.length}</h3>
+            <p>Total PGs</p>
           </div>
         </div>
 
         <div className="pg-stat-card">
-          <Building2 size={25} />
-          <div>
-            <h3>
-              {owners.filter((owner) => owner.isActive).length}
-            </h3>
-            <p>Active PG Owners</p>
+          <div className="pg-stat-icon">
+            <Building2 size={25} />
           </div>
-        </div>
-
-        <div className="pg-stat-card">
-          <Building2 size={25} />
           <div>
             <h3>
-              {owners.filter((owner) => !owner.isActive).length}
+              {pgs.filter((pg) => pg.isActive).length}
             </h3>
-            <p>Inactive PG Owners</p>
+            <p>Active PGs</p>
           </div>
         </div>
 
+        <div className="pg-stat-card">
+          <div className="pg-stat-icon">
+            <Building2 size={25} />
+          </div>
+          <div>
+            <h3>
+              {pgs.filter((pg) => !pg.isActive).length}
+            </h3>
+            <p>Inactive PGs</p>
+          </div>
+        </div>
       </div>
-
-      {/* PG TABLE */}
 
       <div className="pg-management-content">
 
         <div className="pg-management-toolbar">
-
-          <h3>Registered PGs</h3>
-
           <div className="pg-search-box">
-            <Search size={18} />
-
+            <Search size={19} />
             <input
               type="text"
-              placeholder="Search PG, owner, email..."
+              placeholder="Search PG name, owner, email..."
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => handleSearch(e.target.value)}
             />
           </div>
 
           <button
-            type="button"
             className="pg-refresh-button"
-            onClick={fetchPGs}
+            onClick={handleRefresh}
             disabled={loading}
           >
             <RefreshCw size={17} />
             Refresh
           </button>
-
         </div>
 
+        {error && (
+          <div className="pg-error-message">{error}</div>
+        )}
+
         {loading ? (
-
-          <p className="pg-message">
-            Loading PG details...
-          </p>
-
-        ) : error ? (
-
-          <div className="pg-error">
-            <p>{error}</p>
-
-            <button type="button" onClick={fetchPGs}>
-              Retry
-            </button>
-          </div>
-
-        ) : filteredOwners.length === 0 ? (
-
-          <p className="pg-message">
-            No PG records found.
-          </p>
-
+          <div className="pg-loading">Loading PG details...</div>
         ) : (
-
           <div className="pg-table-wrapper">
-
             <table className="pg-management-table">
-
               <thead>
                 <tr>
                   <th>PG Name</th>
@@ -192,50 +172,87 @@ function PGManagement() {
                   <th>Phone</th>
                   <th>Address</th>
                   <th>Status</th>
+                  <th>Action</th>
                 </tr>
               </thead>
 
               <tbody>
-                {filteredOwners.map((owner) => (
-
-                  <tr key={owner._id}>
-
-                    <td className="pg-name-cell">
-                      {owner.pgName || "Not Provided"}
+                {pgs.length > 0 ? (
+                  pgs.map((pg) => (
+                    <tr key={pg._id}>
+                      <td>{pg.pgName}</td>
+                      <td>{pg.ownerName || "-"}</td>
+                      <td>{pg.email}</td>
+                      <td>{pg.phone || "-"}</td>
+                      <td>{pg.address || "-"}</td>
+                      <td>
+                        <span
+                          className={
+                            pg.isActive
+                              ? "pg-status active"
+                              : "pg-status inactive"
+                          }
+                        >
+                          {pg.isActive ? "Active" : "Inactive"}
+                        </span>
+                      </td>
+                      <td>
+                        <button
+                          className="pg-view-button"
+                          onClick={() => setSelectedPG(pg)}
+                          title="View Details"
+                        >
+                          <Eye size={17} />
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan="7" className="pg-empty">
+                      No PG records found.
                     </td>
-
-                    <td>{owner.name || "—"}</td>
-
-                    <td>{owner.email || "—"}</td>
-
-                    <td>{owner.phone || "—"}</td>
-
-                    <td>{owner.address || "—"}</td>
-
-                    <td>
-                      <span
-                        className={
-                          owner.isActive
-                            ? "pg-status active"
-                            : "pg-status inactive"
-                        }
-                      >
-                        {owner.isActive ? "Active" : "Inactive"}
-                      </span>
-                    </td>
-
                   </tr>
-
-                ))}
+                )}
               </tbody>
-
             </table>
-
           </div>
-
         )}
-
       </div>
+
+      {selectedPG && (
+        <div
+          className="pg-modal-overlay"
+          onClick={() => setSelectedPG(null)}
+        >
+          <div
+            className="pg-details-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="pg-modal-header">
+              <h2>PG Details</h2>
+              <button
+                className="pg-modal-close"
+                onClick={() => setSelectedPG(null)}
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="pg-details-body">
+              <p><strong>PG Name:</strong> {selectedPG.pgName}</p>
+              <p><strong>Owner Name:</strong> {selectedPG.ownerName || "-"}</p>
+              <p><strong>Email:</strong> {selectedPG.email}</p>
+              <p><strong>Phone:</strong> {selectedPG.phone || "-"}</p>
+              <p><strong>Address:</strong> {selectedPG.address || "-"}</p>
+              <p>
+                <strong>Status:</strong>{" "}
+                {selectedPG.isActive ? "Active" : "Inactive"}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
 
     </div>
   );
