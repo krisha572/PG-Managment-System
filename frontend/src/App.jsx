@@ -26,7 +26,7 @@ import OwnerDashboard from "./pages/OwnerDashboard";
 
 // SUPER ADMIN PANEL
 import SuperAdminDashboard from "./pages/SuperAdminDashboard";
-import OwnerManagement from "./pages/OwnerManagement";
+import OwnerManagement from "./pages/OwnerManagementPage";
 import PGManagement from "./pages/PGManagement";
 
 // USER PROTECTED ROUTE
