@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import API from "../api";
 import PublicNavbar from "../components/PublicNavbar";
 import PublicFooter from "../components/PublicFooter";
-
+import "./OwnerLoging.css";
 function OwnerLoging() {
   const navigate = useNavigate();
 
