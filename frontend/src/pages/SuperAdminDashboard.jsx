@@ -1,15 +1,15 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+
 import {
   LayoutDashboard,
   Users,
   Building2,
-  FileBarChart,
+  BarChart3,
   Settings,
   LogOut,
   ShieldCheck,
-  UserCircle,
-  ArrowUpRight,
+  RefreshCw,
 } from "lucide-react";
 
 import API from "../api";
@@ -20,128 +20,134 @@ function SuperAdminDashboard() {
 
   const [admin, setAdmin] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    const verifyAdmin = async () => {
-      try {
-        const token = localStorage.getItem("token");
+    verifySuperAdmin();
+  }, []);
 
-        if (!token) {
-          navigate("/super-admin-login", { replace: true });
-          return;
-        }
+  const verifySuperAdmin = async () => {
+    try {
+      setLoading(true);
+      setError("");
 
-        const response = await API.get("/super-admin/me");
+      const response = await API.get("/super-admin/me");
 
-        if (response.data.user?.role !== "SuperAdmin") {
-          throw new Error("Unauthorized access");
-        }
-
+      if (response.data.success) {
         setAdmin(response.data.user);
-
-        localStorage.setItem(
-          "user",
-          JSON.stringify(response.data.user)
-        );
-      } catch (error) {
-        localStorage.removeItem("token");
-        localStorage.removeItem("user");
-
-        navigate("/super-admin-login", { replace: true });
-      } finally {
-        setLoading(false);
+      } else {
+        navigate("/super-admin-login");
       }
-    };
-
-    verifyAdmin();
-  }, [navigate]);
+    } catch (err) {
+      console.error("SUPER ADMIN VERIFY ERROR:", err);
+      setError(
+        err.response?.data?.message ||
+        "Super Admin verification failed."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleLogout = async () => {
     try {
       await API.post("/auth/logout");
     } catch (error) {
-      console.error("Logout error:", error.message);
+      console.error("LOGOUT ERROR:", error);
     } finally {
       localStorage.removeItem("token");
       localStorage.removeItem("user");
+      localStorage.removeItem("refreshToken");
 
       navigate("/super-admin-login", { replace: true });
     }
   };
 
+  const openOwnerManagement = () => {
+    navigate("/owner-management");
+  };
+
+  const openPGManagement = () => {
+    navigate("/pg-management");
+  };
+
   if (loading) {
     return (
       <div className="super-admin-loading">
-        Verifying Super Admin...
+        <RefreshCw size={25} className="loading-icon" />
+        <p>Loading Super Admin Dashboard...</p>
       </div>
     );
   }
 
-  if (!admin) return null;
+  if (error) {
+    return (
+      <div className="super-admin-loading">
+        <p>{error}</p>
+        <button onClick={verifySuperAdmin}>
+          Try Again
+        </button>
+      </div>
+    );
+  }
 
   return (
-    <div className="super-admin-dashboard">
+    <div className="super-admin-layout">
 
       {/* SIDEBAR */}
+
       <aside className="super-admin-sidebar">
 
         <div className="super-admin-brand">
-          <ShieldCheck size={28} />
-          <div>
-            <h2>StayEase PG</h2>
-            <p>Super Admin</p>
-          </div>
+          <ShieldCheck size={30} />
+          <h2>StayEase PG</h2>
         </div>
 
-        <div className="super-admin-menu-title">
-          MAIN MENU
-        </div>
+        <p className="super-admin-menu-title">
+          SUPER ADMIN MENU
+        </p>
 
         <nav className="super-admin-nav">
 
           <button
+            type="button"
             className="super-admin-menu-item active"
-            onClick={() =>
-              navigate("/super-admin-dashboard")
-            }
           >
             <LayoutDashboard size={19} />
             <span>Dashboard</span>
           </button>
 
           <button
+            type="button"
             className="super-admin-menu-item"
-            onClick={() => navigate("/owner-management")}
+            onClick={openOwnerManagement}
           >
             <Users size={19} />
             <span>Owner Management</span>
           </button>
 
           <button
+            type="button"
             className="super-admin-menu-item"
-            onClick={() =>
-              alert("PG Management coming soon!")
-            }
+            onClick={openPGManagement}
           >
             <Building2 size={19} />
             <span>PG Management</span>
           </button>
 
           <button
+            type="button"
             className="super-admin-menu-item"
-            onClick={() =>
-              alert("Reports coming soon!")
-            }
+            onClick={() => navigate("/super-admin-dashboard")}
           >
-            <FileBarChart size={19} />
+            <BarChart3 size={19} />
             <span>Reports</span>
           </button>
 
           <button
+            type="button"
             className="super-admin-menu-item"
-            onClick={() =>
-              alert("Settings coming soon!")
-            }
+            onClick={() => navigate("/super-admin-dashboard")}
           >
             <Settings size={19} />
             <span>Settings</span>
@@ -149,7 +155,19 @@ function SuperAdminDashboard() {
 
         </nav>
 
+        <div className="super-admin-user">
+          <div className="super-admin-avatar">
+            {admin?.name?.charAt(0)?.toUpperCase() || "S"}
+          </div>
+
+          <div>
+            <strong>{admin?.name || "Super Admin"}</strong>
+            <p>Super Admin</p>
+          </div>
+        </div>
+
         <button
+          type="button"
           className="super-admin-logout"
           onClick={handleLogout}
         >
@@ -160,91 +178,92 @@ function SuperAdminDashboard() {
       </aside>
 
       {/* MAIN CONTENT */}
+
       <main className="super-admin-main">
 
-        {/* HEADER */}
-        <header className="super-admin-header">
+        <div className="super-admin-welcome">
           <div>
             <h1>Super Admin Dashboard</h1>
-            <p>Welcome back! Manage your StayEase PG system.</p>
-          </div>
-
-          <div className="super-admin-user">
-            <div className="super-admin-avatar">
-              <UserCircle size={25} />
-            </div>
-
-            <div>
-              <h4>{admin.name}</h4>
-              <span>Super Admin</span>
-            </div>
-          </div>
-        </header>
-
-        {/* WELCOME SECTION */}
-        <section className="super-admin-welcome">
-          <div>
-            <h2>Welcome to StayEase PG</h2>
             <p>
-              Manage owners and PG operations from one place.
+              Welcome back, {admin?.name || "Super Admin"}!
             </p>
           </div>
+        </div>
 
-          <ShieldCheck size={45} />
-        </section>
+        <div className="super-admin-cards">
 
-        {/* DASHBOARD CARDS */}
-        <section className="super-admin-cards">
-
-          <div
+          <button
+            type="button"
             className="super-admin-card"
-            onClick={() => navigate("/owner-management")}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                navigate("/owner-management");
-              }
-            }}
+            onClick={openOwnerManagement}
           >
             <div className="super-admin-card-icon">
-              <Users size={25} />
+              <Users size={28} />
             </div>
 
             <h3>Owner Management</h3>
+            <p>
+              View and manage all registered PG owners.
+            </p>
 
-            <p>View and manage registered PG owners.</p>
+            <span>Open Management →</span>
+          </button>
 
-            <ArrowUpRight size={20} />
-          </div>
-
-          <div className="super-admin-card">
+          <button
+            type="button"
+            className="super-admin-card"
+            onClick={openPGManagement}
+          >
             <div className="super-admin-card-icon">
-              <Building2 size={25} />
+              <Building2 size={28} />
             </div>
 
             <h3>PG Management</h3>
+            <p>
+              View all registered PG details and their status.
+            </p>
 
-            <p>Manage PG properties and information.</p>
+            <span>Open Management →</span>
+          </button>
 
-            <ArrowUpRight size={20} />
-          </div>
-
-          <div className="super-admin-card">
+          <button
+            type="button"
+            className="super-admin-card"
+            onClick={() => navigate("/super-admin-dashboard")}
+          >
             <div className="super-admin-card-icon">
-              <FileBarChart size={25} />
+              <BarChart3 size={28} />
             </div>
 
             <h3>Reports</h3>
+            <p>
+              Super Admin reports and management overview.
+            </p>
 
-            <p>View overall project reports.</p>
+            <span>Coming Soon</span>
+          </button>
 
-            <ArrowUpRight size={20} />
-          </div>
+          <button
+            type="button"
+            className="super-admin-card"
+            onClick={() => navigate("/super-admin-dashboard")}
+          >
+            <div className="super-admin-card-icon">
+              <Settings size={28} />
+            </div>
 
-        </section>
+            <h3>Settings</h3>
+            <p>
+              Super Admin account settings.
+            </p>
+
+            <span>Coming Soon</span>
+          </button>
+
+        </div>
 
       </main>
+
     </div>
   );
 }
