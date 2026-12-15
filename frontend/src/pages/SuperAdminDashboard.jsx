@@ -1,5 +1,17 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import {
+  LayoutDashboard,
+  Users,
+  Building2,
+  FileBarChart,
+  Settings,
+  LogOut,
+  ShieldCheck,
+  UserCircle,
+  ArrowUpRight,
+} from "lucide-react";
+
 import API from "../api";
 import "./SuperAdminDashboard.css";
 
@@ -70,12 +82,15 @@ function SuperAdminDashboard() {
   return (
     <div className="super-admin-dashboard">
 
-      {/* Sidebar */}
+      {/* SIDEBAR */}
       <aside className="super-admin-sidebar">
 
         <div className="super-admin-brand">
-          <h2>StayEase PG</h2>
-          <p>Super Admin</p>
+          <ShieldCheck size={28} />
+          <div>
+            <h2>StayEase PG</h2>
+            <p>Super Admin</p>
+          </div>
         </div>
 
         <div className="super-admin-menu-title">
@@ -84,30 +99,53 @@ function SuperAdminDashboard() {
 
         <nav className="super-admin-nav">
 
-          <div className="super-admin-menu-item active">
-            <span>▦</span>
-            Dashboard
-          </div>
+          <button
+            className="super-admin-menu-item active"
+            onClick={() =>
+              navigate("/super-admin-dashboard")
+            }
+          >
+            <LayoutDashboard size={19} />
+            <span>Dashboard</span>
+          </button>
 
-          <div className="super-admin-menu-item">
-            <span>♙</span>
-            Owner Management
-          </div>
+          <button
+            className="super-admin-menu-item"
+            onClick={() => navigate("/owner-management")}
+          >
+            <Users size={19} />
+            <span>Owner Management</span>
+          </button>
 
-          <div className="super-admin-menu-item">
-            <span>▣</span>
-            PG Management
-          </div>
+          <button
+            className="super-admin-menu-item"
+            onClick={() =>
+              alert("PG Management coming soon!")
+            }
+          >
+            <Building2 size={19} />
+            <span>PG Management</span>
+          </button>
 
-          <div className="super-admin-menu-item">
-            <span>▤</span>
-            Reports
-          </div>
+          <button
+            className="super-admin-menu-item"
+            onClick={() =>
+              alert("Reports coming soon!")
+            }
+          >
+            <FileBarChart size={19} />
+            <span>Reports</span>
+          </button>
 
-          <div className="super-admin-menu-item">
-            <span>⚙️</span>
-            Settings
-          </div>
+          <button
+            className="super-admin-menu-item"
+            onClick={() =>
+              alert("Settings coming soon!")
+            }
+          >
+            <Settings size={19} />
+            <span>Settings</span>
+          </button>
 
         </nav>
 
@@ -115,57 +153,93 @@ function SuperAdminDashboard() {
           className="super-admin-logout"
           onClick={handleLogout}
         >
-          Logout
+          <LogOut size={19} />
+          <span>Logout</span>
         </button>
 
       </aside>
 
-      {/* Main Content */}
+      {/* MAIN CONTENT */}
       <main className="super-admin-main">
 
+        {/* HEADER */}
         <header className="super-admin-header">
           <div>
-            <h1>Dashboard</h1>
-            <p>Welcome, {admin.name}!</p>
+            <h1>Super Admin Dashboard</h1>
+            <p>Welcome back! Manage your StayEase PG system.</p>
           </div>
 
           <div className="super-admin-user">
             <div className="super-admin-avatar">
-              {admin.name?.charAt(0).toUpperCase()}
+              <UserCircle size={25} />
             </div>
 
             <div>
-              <strong>{admin.name}</strong>
-              <small>Super Admin</small>
+              <h4>{admin.name}</h4>
+              <span>Super Admin</span>
             </div>
           </div>
         </header>
 
+        {/* WELCOME SECTION */}
         <section className="super-admin-welcome">
-          <h2>Welcome to StayEase PG</h2>
-          <p>
-            Manage owners and PG operations from one place.
-          </p>
+          <div>
+            <h2>Welcome to StayEase PG</h2>
+            <p>
+              Manage owners and PG operations from one place.
+            </p>
+          </div>
+
+          <ShieldCheck size={45} />
         </section>
 
+        {/* DASHBOARD CARDS */}
         <section className="super-admin-cards">
 
-          <div className="super-admin-card">
-            <div className="super-admin-card-icon">♙</div>
+          <div
+            className="super-admin-card"
+            onClick={() => navigate("/owner-management")}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                navigate("/owner-management");
+              }
+            }}
+          >
+            <div className="super-admin-card-icon">
+              <Users size={25} />
+            </div>
+
             <h3>Owner Management</h3>
-            <p>Manage registered PG owners.</p>
+
+            <p>View and manage registered PG owners.</p>
+
+            <ArrowUpRight size={20} />
           </div>
 
           <div className="super-admin-card">
-            <div className="super-admin-card-icon">▣</div>
+            <div className="super-admin-card-icon">
+              <Building2 size={25} />
+            </div>
+
             <h3>PG Management</h3>
-            <p>Manage PG properties.</p>
+
+            <p>Manage PG properties and information.</p>
+
+            <ArrowUpRight size={20} />
           </div>
 
           <div className="super-admin-card">
-            <div className="super-admin-card-icon">▤</div>
+            <div className="super-admin-card-icon">
+              <FileBarChart size={25} />
+            </div>
+
             <h3>Reports</h3>
+
             <p>View overall project reports.</p>
+
+            <ArrowUpRight size={20} />
           </div>
 
         </section>

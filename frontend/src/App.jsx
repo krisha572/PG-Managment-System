@@ -26,6 +26,7 @@ import OwnerDashboard from "./pages/OwnerDashboard";
 
 // SUPER ADMIN PANEL
 import SuperAdminDashboard from "./pages/SuperAdminDashboard";
+import OwnerManagement from "./pages/OwnerManagement";
 
 // USER PROTECTED ROUTE
 function ProtectedRoute({ children }) {
@@ -110,6 +111,16 @@ function App() {
           element={
             <SuperAdminProtectedRoute>
               <SuperAdminDashboard />
+            </SuperAdminProtectedRoute>
+          }
+        />
+
+        {/* SUPER ADMIN OWNER MANAGEMENT */}
+        <Route
+          path="/owner-management"
+          element={
+            <SuperAdminProtectedRoute>
+              <OwnerManagement />
             </SuperAdminProtectedRoute>
           }
         />
