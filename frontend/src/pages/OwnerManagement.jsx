@@ -8,6 +8,7 @@ import {
   Trash2,
   Power,
   RefreshCw,
+  X,
 } from "lucide-react";
 
 import API from "../api";
@@ -22,20 +23,20 @@ function OwnerManagement() {
   const [error, setError] = useState("");
   const [selectedOwner, setSelectedOwner] = useState(null);
 
+  // FETCH OWNERS
   const fetchOwners = async (searchValue = "") => {
     try {
       setLoading(true);
       setError("");
 
-      const response = await API.get("/super-admin/owners", {
-        params: { search: searchValue },
-      });
+      const response = await API.get(
+        `/super-admin/owners?search=${encodeURIComponent(searchValue)}`
+      );
 
       setOwners(response.data.owners || []);
     } catch (err) {
       setError(
-        err.response?.data?.message ||
-        "Unable to load owners. Please try again."
+        err.response?.data?.message || "Unable to load owners."
       );
     } finally {
       setLoading(false);
@@ -46,48 +47,74 @@ function OwnerManagement() {
     fetchOwners();
   }, []);
 
+  // SEARCH
   const handleSearch = (value) => {
     setSearch(value);
     fetchOwners(value);
   };
 
+  // REFRESH
+  const handleRefresh = () => {
+    setSearch("");
+    fetchOwners("");
+  };
+
+  // BACK TO DASHBOARD
+  const handleBack = () => {
+    navigate("/super-admin-dashboard", { replace: true });
+  };
+
+  // ACTIVATE / DEACTIVATE OWNER
   const handleStatus = async (owner) => {
+    const action = owner.isActive ? "deactivate" : "activate";
+
+    if (!window.confirm('Are you sure you want to ${action} this owner?')) {
+      return;
+    }
+
     try {
       const response = await API.patch(
-        `/super-admin/owners/${owner._id}/status`,
-        { isActive: !owner.isActive }
+        /super-admin/owners/'${owner._id}/status',
+        {
+          isActive: !owner.isActive,
+        }
       );
+
+      const updatedOwner = response.data.owner;
 
       setOwners((previous) =>
         previous.map((item) =>
-          item._id === owner._id ? response.data.owner : item
+          item._id === owner._id
+            ? { ...item, ...updatedOwner }
+            : item
         )
       );
 
       if (selectedOwner?._id === owner._id) {
-        setSelectedOwner(response.data.owner);
+        setSelectedOwner((previous) => ({
+          ...previous,
+          ...updatedOwner,
+        }));
       }
 
-      alert(response.data.message);
+      alert(`Owner '${action}d successfully.`);
     } catch (err) {
       alert(
-        err.response?.data?.message ||
-        "Unable to update owner status."
+        err.response?.data?.message || "Unable to update owner status."
       );
     }
   };
 
+  // DELETE OWNER
   const handleDelete = async (owner) => {
-    const confirmed = window.confirm(
-      `Are you sure you want to delete '${owner.name}'s account?`
+    const confirmDelete = window.confirm(
+      `Permanently delete '${owner.name}'? This action cannot be undone.`
     );
 
-    if (!confirmed) return;
+    if (!confirmDelete) return;
 
     try {
-      const response = await API.delete(
-        `/super-admin/owners/${owner._id}`
-      );
+      await API.delete(`/super-admin/owners/${owner._id}`);
 
       setOwners((previous) =>
         previous.filter((item) => item._id !== owner._id)
@@ -97,11 +124,10 @@ function OwnerManagement() {
         setSelectedOwner(null);
       }
 
-      alert(response.data.message);
+      alert("Owner deleted successfully.");
     } catch (err) {
       alert(
-        err.response?.data?.message ||
-        "Unable to delete owner."
+        err.response?.data?.message || "Unable to delete owner."
       );
     }
   };
@@ -109,88 +135,134 @@ function OwnerManagement() {
   return (
     <div className="owner-management-page">
 
-      <header className="owner-management-header">
-        <button
-          className="owner-back-btn"
-          onClick={() => navigate("/super-admin-dashboard")}
-        >
-          <ArrowLeft size={19} />
-          Dashboard
-        </button>
-
+      {/* HEADER */}
+      <div className="owner-management-header">
         <div>
-          <h1>Owner Management</h1>
-          <p>Manage all registered PG owners.</p>
+          <h2>Owner Management</h2>
+          <p>Manage and monitor all registered PG owners.</p>
         </div>
 
         <button
-          className="owner-refresh-btn"
-          onClick={() => fetchOwners(search)}
-          disabled={loading}
+          type="button"
+          className="pg-back-button"
+          onClick={handleBack}
         >
-          <RefreshCw size={17} />
-          Refresh
+          <ArrowLeft size={17} />
+          Back to Dashboard
         </button>
-      </header>
+      </div>
 
-      <section className="owner-management-summary">
-        <div className="owner-summary-icon">
-          <Users size={27} />
-        </div>
+      {/* STATISTICS */}
+      <div className="owner-management-stats">
 
-        <div>
-          <h2>{owners.length}</h2>
-          <p>Registered Owners</p>
-        </div>
-      </section>
-
-      <section className="owner-management-table-section">
-        <div className="owner-table-heading">
-          <div>
-            <h2>All Owners</h2>
-            <p>Owner account information</p>
+        <div className="owner-stat-card">
+          <div className="owner-stat-icon">
+            <Users size={24} />
           </div>
+          <div>
+            <h3>{owners.length}</h3>
+            <p>Total Owners</p>
+          </div>
+        </div>
+
+        <div className="owner-stat-card">
+          <div className="owner-stat-icon active-icon">
+            <Power size={24} />
+          </div>
+          <div>
+            <h3>
+              {owners.filter((owner) => owner.isActive).length}
+            </h3>
+            <p>Active Owners</p>
+          </div>
+        </div>
+
+        <div className="owner-stat-card">
+          <div className="owner-stat-icon inactive-icon">
+            <Users size={24} />
+          </div>
+          <div>
+            <h3>
+              {owners.filter((owner) => !owner.isActive).length}
+            </h3>
+            <p>Inactive Owners</p>
+          </div>
+        </div>
+
+      </div>
+
+      {/* MAIN CONTENT */}
+      <div className="owner-management-content">
+
+        <div className="owner-management-toolbar">
 
           <div className="owner-search-box">
-            <Search size={18} />
+            <Search size={19} />
             <input
               type="text"
-              placeholder="Search owners..."
+              placeholder="Search owner by name, email or PG name..."
               value={search}
               onChange={(e) => handleSearch(e.target.value)}
             />
           </div>
+
+          <button
+            type="button"
+            className="pg-refresh-button"
+            onClick={handleRefresh}
+          >
+            <RefreshCw size={17} />
+            Refresh
+          </button>
+
         </div>
 
         {error && (
-          <div className="owner-error">{error}</div>
+          <div className="owner-error">
+            {error}
+          </div>
         )}
 
-        {loading ? (
-          <div className="owner-message">Loading owners...</div>
-        ) : owners.length === 0 ? (
-          <div className="owner-message">No owners found.</div>
-        ) : (
-          <div className="owner-table-wrapper">
-            <table className="owner-management-table">
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Email</th>
-                  <th>PG Name</th>
-                  <th>Phone</th>
-                  <th>Status</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
+        {/* TABLE */}
+        <div className="owner-table-wrapper">
+          <table className="owner-management-table">
 
-              <tbody>
-                {owners.map((owner) => (
+            <thead>
+              <tr>
+                <th>Owner Name</th>
+                <th>Email</th>
+                <th>PG Name</th>
+                <th>Phone</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {loading ? (
+                <tr>
+                  <td colSpan="6" className="owner-table-message">
+                    Loading owners...
+                  </td>
+                </tr>
+              ) : owners.length === 0 ? (
+                <tr>
+                  <td colSpan="6" className="owner-table-message">
+                    No owners found.
+                  </td>
+                </tr>
+              ) : (
+                owners.map((owner) => (
                   <tr key={owner._id}>
-                    <td>{owner.name}</td>
-                    <td>{owner.email}</td>
-                    <td>{owner.pgName || "—"}</td>
-                    <td>{owner.phone || "—"}</td>
+
+                    <td>{owner.name || "N/A"}</td>
+
+                    <td>{owner.email || "N/A"}</td>
+
+                    <td>{owner.pgName || "N/A"}</td>
+
+                    <td>{owner.phone || "N/A"}</td>
+
                     <td>
                       <span
                         className={
@@ -202,94 +274,122 @@ function OwnerManagement() {
                         {owner.isActive ? "Active" : "Inactive"}
                       </span>
                     </td>
+
                     <td>
                       <div className="owner-action-buttons">
+
                         <button
+                          type="button"
                           className="owner-view-btn"
-                          title="View details"
+                          title="View Details"
                           onClick={() => setSelectedOwner(owner)}
                         >
                           <Eye size={17} />
                         </button>
 
                         <button
+                          type="button"
                           className="owner-status-btn"
-                          title="Change status"
+                          title={
+                            owner.isActive ? "Deactivate" : "Activate"
+                          }
                           onClick={() => handleStatus(owner)}
                         >
                           <Power size={17} />
                         </button>
 
                         <button
+                          type="button"
                           className="owner-delete-btn"
-                          title="Delete owner"
+                          title="Delete Owner"
                           onClick={() => handleDelete(owner)}
                         >
                           <Trash2 size={17} />
                         </button>
+
                       </div>
                     </td>
+
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+                ))
+              )}
+            </tbody>
 
+          </table>
+        </div>
+
+      </div>
+
+      {/* OWNER DETAILS MODAL */}
       {selectedOwner && (
-        <div className="owner-modal-overlay">
-          <div className="owner-details-modal">
+        <div
+          className="owner-modal-overlay"
+          onClick={() => setSelectedOwner(null)}
+        >
+          <div
+            className="owner-details-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+
+            <div className="owner-modal-header">
+              <h3>Owner Details</h3>
+
+              <button
+                type="button"
+                onClick={() => setSelectedOwner(null)}
+              >
+                <X size={21} />
+              </button>
+            </div>
+
+            <div className="owner-details-body">
+
+              <div>
+                <span>Owner Name</span>
+                <strong>{selectedOwner.name || "N/A"}</strong>
+              </div>
+
+              <div>
+                <span>Email Address</span>
+                <strong>{selectedOwner.email || "N/A"}</strong>
+              </div>
+
+              <div>
+                <span>PG Name</span>
+                <strong>{selectedOwner.pgName || "N/A"}</strong>
+              </div>
+
+              <div>
+                <span>Phone Number</span>
+                <strong>{selectedOwner.phone || "N/A"}</strong>
+              </div>
+
+              <div>
+                <span>Address</span>
+                <strong>{selectedOwner.address || "N/A"}</strong>
+              </div>
+
+              <div>
+                <span>Account Status</span>
+                <strong>
+                  {selectedOwner.isActive ? "Active" : "Inactive"}
+                </strong>
+              </div>
+
+            </div>
+
             <button
+              type="button"
               className="owner-modal-close"
-              onClick={() => setSelectedOwner(null)}
-            >
-              ×
-            </button>
-
-            <h2>Owner Details</h2>
-
-            <div className="owner-detail-row">
-              <strong>Name</strong>
-              <span>{selectedOwner.name}</span>
-            </div>
-
-            <div className="owner-detail-row">
-              <strong>Email</strong>
-              <span>{selectedOwner.email}</span>
-            </div>
-
-            <div className="owner-detail-row">
-              <strong>PG Name</strong>
-              <span>{selectedOwner.pgName || "—"}</span>
-            </div>
-
-            <div className="owner-detail-row">
-              <strong>Phone</strong>
-              <span>{selectedOwner.phone || "—"}</span>
-            </div>
-
-            <div className="owner-detail-row">
-              <strong>Address</strong>
-              <span>{selectedOwner.address || "—"}</span>
-            </div>
-
-            <div className="owner-detail-row">
-              <strong>Status</strong>
-              <span>
-                {selectedOwner.isActive ? "Active" : "Inactive"}
-              </span>
-            </div>
-
-            <button
-              className="owner-modal-close-btn"
               onClick={() => setSelectedOwner(null)}
             >
               Close
             </button>
+
           </div>
         </div>
       )}
+
     </div>
   );
 }
