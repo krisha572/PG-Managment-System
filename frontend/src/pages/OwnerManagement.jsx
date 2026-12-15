@@ -30,7 +30,8 @@ function OwnerManagement() {
       setError("");
 
       const response = await API.get(
-        `/super-admin/owners?search=${encodeURIComponent(searchValue)}`
+        "/super-admin/owners?search=" +
+          encodeURIComponent(searchValue)
       );
 
       setOwners(response.data.owners || []);
@@ -64,13 +65,13 @@ function OwnerManagement() {
     navigate("/super-admin-dashboard", { replace: true });
   };
 
-  // ACTIVATE / DEACTIVATE OWNER
+  // ACTIVATE / DEACTIVATE
   const handleStatus = async (owner) => {
     const action = owner.isActive ? "deactivate" : "activate";
 
     if (
       !window.confirm(
-        `Are you sure you want to ${action} this owner?`
+        "Are you sure you want to " + action + " this owner?"
       )
     ) {
       return;
@@ -78,13 +79,15 @@ function OwnerManagement() {
 
     try {
       const response = await API.patch(
-        `/super-admin/owners/${owner._id}/status`,
+        "/super-admin/owners/" + owner._id + "/status",
         {
           isActive: !owner.isActive,
         }
       );
 
-      const updatedOwner = response.data.owner;
+      const updatedOwner = response.data.owner || {
+        isActive: !owner.isActive,
+      };
 
       setOwners((previous) =>
         previous.map((item) =>
@@ -94,14 +97,14 @@ function OwnerManagement() {
         )
       );
 
-      if (selectedOwner?._id === owner._id) {
+      if (selectedOwner && selectedOwner._id === owner._id) {
         setSelectedOwner((previous) => ({
           ...previous,
           ...updatedOwner,
         }));
       }
 
-      alert(`Owner ${action}d successfully.`);
+      alert("Owner " + action + "d successfully.");
     } catch (err) {
       alert(
         err.response?.data?.message ||
@@ -113,21 +116,23 @@ function OwnerManagement() {
   // DELETE OWNER
   const handleDelete = async (owner) => {
     const confirmDelete = window.confirm(
-      `Permanently delete ${owner.name}? This action cannot be undone.`
+      "Permanently delete " +
+        owner.name +
+        "? This action cannot be undone."
     );
 
     if (!confirmDelete) return;
 
     try {
       await API.delete(
-        `/super-admin/owners/${owner._id}`
+        "/super-admin/owners/" + owner._id
       );
 
       setOwners((previous) =>
         previous.filter((item) => item._id !== owner._id)
       );
 
-      if (selectedOwner?._id === owner._id) {
+      if (selectedOwner && selectedOwner._id === owner._id) {
         setSelectedOwner(null);
       }
 
@@ -263,7 +268,6 @@ function OwnerManagement() {
               ) : (
                 owners.map((owner) => (
                   <tr key={owner._id}>
-
                     <td>{owner.name || "N/A"}</td>
                     <td>{owner.email || "N/A"}</td>
                     <td>{owner.pgName || "N/A"}</td>
@@ -317,7 +321,6 @@ function OwnerManagement() {
 
                       </div>
                     </td>
-
                   </tr>
                 ))
               )}
@@ -328,7 +331,7 @@ function OwnerManagement() {
 
       </div>
 
-      {/* OWNER DETAILS MODAL */}
+      {/* OWNER DETAILS */}
       {selectedOwner && (
         <div
           className="owner-modal-overlay"
@@ -402,4 +405,4 @@ function OwnerManagement() {
   );
 }
 
-ownerManagement.propTypes = {};
+export default OwnerManagement;
