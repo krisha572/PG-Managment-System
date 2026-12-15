@@ -1,44 +1,57 @@
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import API from "../api";
 import PublicNavbar from "../components/PublicNavbar";
 import PublicFooter from "../components/PublicFooter";
-import API from "../api";
-import "./UserLoging.css";
 
 function OwnerLoging() {
   const navigate = useNavigate();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  const handleSubmit = async (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
     setError("");
-    setLoading(true);
+
+    if (!email.trim() || !password) {
+      setError("Please enter email and password.");
+      return;
+    }
 
     try {
+      setLoading(true);
+
       const response = await API.post("/auth/login", {
         email: email.trim().toLowerCase(),
-        password,
+        password: password,
       });
 
-      const data = response.data;
+      const { token, user } = response.data;
 
-      if (data.user.role !== "Owner") {
-        setError("Access denied! Owner account required.");
+      if (!token || !user) {
+        setError("Invalid server response. Please try again.");
         return;
       }
 
-      localStorage.setItem("token", data.token);
-      localStorage.setItem("user", JSON.stringify(data.user));
+      if (user.role !== "Owner") {
+        setError("Access denied. Owner account required.");
+        return;
+      }
 
-      navigate("/owner-dashboard");
+      localStorage.setItem("token", token);
+      localStorage.setItem("user", JSON.stringify(user));
+
+      navigate("/owner-dashboard", { replace: true });
+
     } catch (err) {
+      console.error("Owner Login Error:", err);
+
       setError(
         err.response?.data?.message ||
-        "Login failed. Please check your email and password."
+        "Unable to login. Please check your internet connection."
       );
     } finally {
       setLoading(false);
@@ -46,54 +59,65 @@ function OwnerLoging() {
   };
 
   return (
-    <div className="user-login-page">
+    <>
       <PublicNavbar />
 
-      <section className="user-login-section">
-        <div className="user-login-card">
-          <div className="user-login-icon">⌂</div>
+      <div className="login-container">
+        <div className="login-box">
+          <h2>Owner Login</h2>
+          <p>Login to manage your StayEase PG website.</p>
 
-          <span className="login-tag">OWNER PORTAL</span>
-          <h1>Owner Login</h1>
+          {error && (
+            <div className="error-message">
+              {error}
+            </div>
+          )}
 
-          <p className="login-description">
-            Login to manage your PG Hostel.
-          </p>
+          <form onSubmit={handleLogin}>
+            <div className="form-group">
+              <label>Email Address</label>
 
-          <form onSubmit={handleSubmit}>
-            <label>Email Address</label>
-            <input
-              type="email"
-              placeholder="Enter owner email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
+              <input
+                type="email"
+                placeholder="Enter owner email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoComplete="username"
+                required
+              />
+            </div>
 
-            <label>Password</label>
-            <input
-              type="password"
-              placeholder="Enter owner password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
+            <div className="form-group">
+              <label>Password</label>
 
-            {error && <p style={{ color: "red" }}>{error}</p>}
+              <input
+                type="password"
+                placeholder="Enter owner password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
+                required
+              />
+            </div>
 
             <button type="submit" disabled={loading}>
-              {loading ? "Please wait..." : "Login as Owner →"}
+              {loading ? "Logging in..." : "Login"}
             </button>
           </form>
 
-          <Link to="/" className="login-back-link">
-            ← Back to Home
-          </Link>
+          <p className="login-footer">
+            Are you a User?{" "}
+            <Link to="/login">User Login</Link>
+          </p>
+
+          <p className="login-footer">
+            <Link to="/">Back to Home</Link>
+          </p>
         </div>
-      </section>
+      </div>
 
       <PublicFooter />
-    </div>
+    </>
   );
 }
 
