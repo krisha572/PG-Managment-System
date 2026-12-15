@@ -60,7 +60,7 @@ function PGManagement() {
 
         <button
           className="pg-back-button"
-          onClick={() => navigate("/super-admin-dashboard")}
+          onClick={() => navigate("/pg-management")}
         >
           <ArrowLeft size={17} /> Back to Dashboard
         </button>
