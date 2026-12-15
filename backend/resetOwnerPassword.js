@@ -1,61 +1,56 @@
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
 import dotenv from "dotenv";
-import path from "path";
 import User from "./models/User.js";
 
-// Load .env file
-dotenv.config({
-  path: path.resolve(process.cwd(), ".env"),
-});
+dotenv.config();
 
-const resetOwnerPassword = async () => {
+const changeOwnerDetails = async () => {
   try {
-    // Your .env variable is MONGO_URI
-    const mongoUrl = process.env.MONGO_URI;
+    await mongoose.connect(process.env.MONGO_URI);
+    console.log("MongoDB Connected");
 
-    if (!mongoUrl) {
-      throw new Error("MONGO_URI .env file mein nahi mila!");
-    }
+    // Current database wala Owner email
+    const oldEmail = "your_owner_email";
 
-    // Connect MongoDB
-    await mongoose.connect(mongoUrl);
-    console.log("MongoDB connected successfully!");
+    // Jo naya email rakhna hai
+    const newEmail = "owner@gmail.com";
 
-    // Owner details
-    const ownerEmail = "owner@gmail.com";
-    const newPassword = "Owner@12345";
+    // Jo naya password rakhna hai
+    const newPassword = "owner123";
 
-    // Hash password
-    const hashedPassword = await bcrypt.hash(newPassword, 10);
-
-    // Update existing Owner password
-    const owner = await User.findOneAndUpdate(
-      {
-        email: ownerEmail,
-        role: "Owner",
-      },
-      {
-        $set: { password: hashedPassword },
-      },
-      { new: true }
-    );
+    const owner = await User.findOne({
+      email: oldEmail.trim().toLowerCase(),
+      role: "Owner",
+    });
 
     if (!owner) {
-      console.log("Owner account not found!");
-    } else {
-      console.log("Owner password reset successfully!");
-      console.log("Email:", owner.email);
+      console.log("Owner account not found");
+      return;
     }
 
-  } catch (error) {
-    console.log("Error:", error.message);
-  } finally {
-    if (mongoose.connection.readyState !== 0) {
-      await mongoose.disconnect();
-      console.log("MongoDB disconnected.");
+    // Check if new email is already used
+    const existingUser = await User.findOne({
+      email: newEmail.trim().toLowerCase(),
+      _id: { $ne: owner._id },
+    });
+
+    if (existingUser) {
+      console.log("This email is already registered");
+      return;
     }
+
+    owner.email = newEmail.trim().toLowerCase();
+    owner.password = await bcrypt.hash(newPassword, 10);
+
+    await owner.save();
+
+    console.log("Owner email and password updated successfully!");
+  } catch (error) {
+    console.log(error.message);
+  } finally {
+    await mongoose.disconnect();
   }
 };
 
-resetOwnerPassword();
+changeOwnerDetails();

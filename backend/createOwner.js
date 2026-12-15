@@ -10,8 +10,7 @@ const createOwner = async () => {
     await mongoose.connect(process.env.MONGO_URI);
 
     const email = "owner@gmail.com";
-    const password = "owner123";
-
+    const password ="owner123";
     const existingOwner = await User.findOne({
       email: email.toLowerCase().trim(),
     });
@@ -38,7 +37,7 @@ const createOwner = async () => {
 
     console.log("Owner account created successfully!");
   } catch (error) {
-    console.log("Error:", error.message);
+    console.log("Error:",error.message);
   } finally {
     await mongoose.disconnect();
   }
