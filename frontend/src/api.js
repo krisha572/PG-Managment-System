@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const API = axios.create({
-  baseURL: "https://pg-managment-system-7f77.onrender.com",
+  baseURL: "https://pg-managment-system-7f77.onrender.com/api",
   headers: {
     "Content-Type": "application/json",
   },
@@ -19,9 +19,7 @@ API.interceptors.request.use(
 
     return config;
   },
-  (error) => {
-    return Promise.reject(error);
-  }
+  (error) => Promise.reject(error)
 );
 
 // Handle API errors
