@@ -1,0 +1,95 @@
+.super-admin-login-page {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  background: linear-gradient(135deg, #10172a, #263b70);
+}
+
+.super-admin-login-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 35px;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 15px 40px rgba(0, 0, 0, 0.25);
+}
+
+.super-admin-login-icon {
+  width: 65px;
+  height: 65px;
+  margin: 0 auto 18px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #263b70;
+  color: white;
+  font-size: 22px;
+  font-weight: bold;
+}
+
+.super-admin-login-card h2 {
+  text-align: center;
+  color: #172554;
+  margin-bottom: 8px;
+}
+
+.super-admin-login-card p {
+  text-align: center;
+  color: #64748b;
+  margin-bottom: 28px;
+}
+
+.super-admin-login-card label {
+  display: block;
+  margin: 15px 0 7px;
+  color: #334155;
+  font-weight: 600;
+}
+
+.super-admin-login-card input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  outline: none;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+.super-admin-login-card input:focus {
+  border-color: #263b70;
+}
+
+.super-admin-login-card button {
+  width: 100%;
+  padding: 13px;
+  margin-top: 22px;
+  border: none;
+  border-radius: 7px;
+  background: #263b70;
+  color: white;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.super-admin-login-card button:hover {
+  background: #172554;
+}
+
+.super-admin-login-card button:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.super-admin-login-error {
+  margin-top: 14px;
+  padding: 10px;
+  color: #b91c1c;
+  background: #fee2e2;
+  border-radius: 6px;
+  font-size: 14px;
+}

@@ -5,7 +5,6 @@ import User from "../models/User.js";
 
 const router = express.Router();
 
-// Access token without expiry
 const generateAccessToken = (user) => {
   return jwt.sign(
     { id: user._id, role: user.role },
@@ -13,7 +12,6 @@ const generateAccessToken = (user) => {
   );
 };
 
-// Refresh token without expiry
 const generateRefreshToken = (user) => {
   return jwt.sign(
     { id: user._id },
@@ -21,7 +19,6 @@ const generateRefreshToken = (user) => {
   );
 };
 
-// Long-term cookie (10 years)
 const cookieOptions = {
   httpOnly: true,
   secure: true,
@@ -37,7 +34,7 @@ const userData = (user) => ({
   role: user.role,
 });
 
-// REGISTER
+// USER REGISTRATION
 router.post("/register", async (req, res) => {
   try {
     const { name, email, password, phone } = req.body;
@@ -88,7 +85,7 @@ router.post("/register", async (req, res) => {
   }
 });
 
-// LOGIN
+// USER / OWNER LOGIN
 router.post("/login", async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -105,7 +102,7 @@ router.post("/login", async (req, res) => {
       email: normalizedEmail,
     });
 
-    if (!user) {
+    if (!user || user.role === "SuperAdmin") {
       return res.status(401).json({
         message: "Invalid email or password.",
       });
@@ -142,6 +139,65 @@ router.post("/login", async (req, res) => {
     console.error("LOGIN ERROR:", error);
     return res.status(500).json({
       message: "Login failed.",
+    });
+  }
+});
+
+// SUPER ADMIN LOGIN
+router.post("/super-admin-login", async (req, res) => {
+  try {
+    const { email, password } = req.body;
+
+    if (!email || !password) {
+      return res.status(400).json({
+        message: "Please enter email and password.",
+      });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+
+    const admin = await User.findOne({
+      email: normalizedEmail,
+      role: "SuperAdmin",
+    });
+
+    if (!admin) {
+      return res.status(401).json({
+        message: "Invalid Super Admin credentials.",
+      });
+    }
+
+    if (admin.isActive === false) {
+      return res.status(403).json({
+        message: "Super Admin account is inactive.",
+      });
+    }
+
+    const passwordCorrect = await bcrypt.compare(
+      password,
+      admin.password
+    );
+
+    if (!passwordCorrect) {
+      return res.status(401).json({
+        message: "Invalid Super Admin credentials.",
+      });
+    }
+
+    const token = generateAccessToken(admin);
+    const refreshToken = generateRefreshToken(admin);
+
+    res.cookie("refreshToken", refreshToken, cookieOptions);
+
+    return res.status(200).json({
+      message: "Super Admin login successful.",
+      token,
+      user: userData(admin),
+    });
+  } catch (error) {
+    console.error("SUPER ADMIN LOGIN ERROR:", error);
+    return res.status(500).json({
+      message: "Super Admin login failed.",
     });
   }
 });

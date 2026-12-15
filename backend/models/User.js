@@ -40,7 +40,7 @@ const userSchema = new mongoose.Schema(
 
     role: {
       type: String,
-      enum: ["Owner", "User"],
+      enum: ["SuperAdmin","Owner", "User"],
       default: "User",
       required: true,
     },

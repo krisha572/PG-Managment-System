@@ -39,9 +39,10 @@ const onRefreshFailed = () => {
   refreshSubscribers = [];
 };
 
-// Automatically refresh token after authentication failure
+// Automatic token refresh
 API.interceptors.response.use(
   (response) => response,
+
   async (error) => {
     const originalRequest = error.config;
 
@@ -51,12 +52,21 @@ API.interceptors.response.use(
 
     const url = originalRequest?.url || "";
 
+    // Do not refresh on login, registration or logout errors
+    const excludedUrls = [
+      "/auth/login",
+      "/auth/super-admin-login",
+      "/auth/register",
+      "/auth/refresh",
+      "/auth/logout",
+    ];
+
     if (
-      url.includes("/auth/login") ||
-      url.includes("/auth/register") ||
-      url.includes("/auth/refresh") ||
-      url.includes("/auth/logout") ||
-      originalRequest?._retry
+      excludedUrls.some((excludedUrl) =>
+        url.includes(excludedUrl)
+      ) ||
+      !originalRequest ||
+      originalRequest._retry
     ) {
       return Promise.reject(error);
     }
@@ -71,7 +81,12 @@ API.interceptors.response.use(
             return;
           }
 
-          originalRequest.headers.Authorization = `Bearer ${token}`;
+          originalRequest.headers =
+            originalRequest.headers || {};
+
+          originalRequest.headers.Authorization =
+            `Bearer ${token}`;
+
           resolve(API(originalRequest));
         });
       });
@@ -81,7 +96,7 @@ API.interceptors.response.use(
 
     try {
       const response = await axios.post(
-        `${BASE_URL}/auth/refresh`,
+        '${BASE_URL}/auth/refresh',
         {},
         { withCredentials: true }
       );
@@ -92,9 +107,14 @@ API.interceptors.response.use(
 
       onRefreshed(newToken);
 
-      originalRequest.headers.Authorization = `Bearer ${newToken}`;
+      originalRequest.headers =
+        originalRequest.headers || {};
+
+      originalRequest.headers.Authorization =
+        `Bearer ${newToken}`;
 
       return API(originalRequest);
+
     } catch (refreshError) {
       onRefreshFailed();
 
@@ -102,6 +122,7 @@ API.interceptors.response.use(
       localStorage.removeItem("user");
 
       return Promise.reject(refreshError);
+
     } finally {
       isRefreshing = false;
     }

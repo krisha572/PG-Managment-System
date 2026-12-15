@@ -11,6 +11,8 @@ import paymentRoutes from "./routes/paymentRoutes.js";
 import complaintRoutes from "./routes/ComplaintsRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
 
+import superAdminRoutes from "./routes/superAdminRoutes.js";
+
 dotenv.config();
 
 const app = express();
@@ -32,7 +34,7 @@ app.use("/api/users", userRoutes);
 app.use("/api/payments", paymentRoutes);
 app.use("/api/complaints", complaintRoutes);
 app.use("/api/notifications", notificationRoutes);
-
+app.use("/api/superadmin", superAdminRoutes);
 // Backend Home
 app.get("/", (req, res) => {
   res.send("PG Hostel Management Backend Running");

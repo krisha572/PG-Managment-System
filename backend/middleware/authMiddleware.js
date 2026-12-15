@@ -33,7 +33,6 @@ export const protect = async (req, res, next) => {
     }
 
     req.user = user;
-
     next();
   } catch (error) {
     console.error("AUTH ERROR:", error.message);
@@ -45,8 +44,9 @@ export const protect = async (req, res, next) => {
   }
 };
 
+// OWNER ACCESS
 export const ownerOnly = (req, res, next) => {
-  if (req.user && req.user.role === "Owner") {
+  if (req.user?.role === "Owner") {
     return next();
   }
 
@@ -55,3 +55,17 @@ export const ownerOnly = (req, res, next) => {
     message: "Owner access only.",
   });
 };
+
+// SUPER ADMIN ACCESS
+export const superAdminOnly = (req, res, next) => {
+  if (req.user?.role === "SuperAdmin") {
+    return next();
+  }
+
+  return res.status(403).json({
+    success: false,
+    message: "Super Admin access only.",
+  });
+};
+
+export default { protect, ownerOnly, superAdminOnly }
