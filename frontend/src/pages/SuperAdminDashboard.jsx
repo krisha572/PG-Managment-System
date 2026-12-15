@@ -34,7 +34,7 @@ function SuperAdminDashboard() {
       const response = await API.get("/super-admin/me");
 
       if (response.data.success) {
-        setAdmin(response.data.user);
+        setAdmin(response.data.user || response.data.admin);
       } else {
         navigate("/super-admin-login");
       }
@@ -71,6 +71,14 @@ function SuperAdminDashboard() {
     navigate("/pg-management");
   };
 
+  const openReports = () => {
+    navigate("/reports");
+  };
+
+  const openSettings = () => {
+    navigate("/settings");
+  };
+
   if (loading) {
     return (
       <div className="super-admin-loading">
@@ -84,18 +92,13 @@ function SuperAdminDashboard() {
     return (
       <div className="super-admin-loading">
         <p>{error}</p>
-        <button onClick={verifySuperAdmin}>
-          Try Again
-        </button>
+        <button onClick={verifySuperAdmin}>Try Again</button>
       </div>
     );
   }
 
   return (
     <div className="super-admin-layout">
-
-      {/* SIDEBAR */}
-
       <aside className="super-admin-sidebar">
 
         <div className="super-admin-brand">
@@ -138,7 +141,7 @@ function SuperAdminDashboard() {
           <button
             type="button"
             className="super-admin-menu-item"
-            onClick={() => navigate("/super-admin-dashboard")}
+            onClick={openReports}
           >
             <BarChart3 size={19} />
             <span>Reports</span>
@@ -147,7 +150,7 @@ function SuperAdminDashboard() {
           <button
             type="button"
             className="super-admin-menu-item"
-            onClick={() => navigate("/super-admin-dashboard")}
+            onClick={openSettings}
           >
             <Settings size={19} />
             <span>Settings</span>
@@ -177,8 +180,6 @@ function SuperAdminDashboard() {
 
       </aside>
 
-      {/* MAIN CONTENT */}
-
       <main className="super-admin-main">
 
         <div className="super-admin-welcome">
@@ -200,12 +201,8 @@ function SuperAdminDashboard() {
             <div className="super-admin-card-icon">
               <Users size={28} />
             </div>
-
             <h3>Owner Management</h3>
-            <p>
-              View and manage all registered PG owners.
-            </p>
-
+            <p>View and manage all registered PG owners.</p>
             <span>Open Management →</span>
           </button>
 
@@ -217,53 +214,39 @@ function SuperAdminDashboard() {
             <div className="super-admin-card-icon">
               <Building2 size={28} />
             </div>
-
             <h3>PG Management</h3>
-            <p>
-              View all registered PG details and their status.
-            </p>
-
+            <p>View all registered PG details and their status.</p>
             <span>Open Management →</span>
           </button>
 
           <button
             type="button"
             className="super-admin-card"
-            onClick={() => navigate("/super-admin-dashboard")}
+            onClick={openReports}
           >
             <div className="super-admin-card-icon">
               <BarChart3 size={28} />
             </div>
-
             <h3>Reports</h3>
-            <p>
-              Super Admin reports and management overview.
-            </p>
-
-            <span>Coming Soon</span>
+            <p>View Super Admin reports and management overview.</p>
+            <span>Open Reports →</span>
           </button>
 
           <button
             type="button"
             className="super-admin-card"
-            onClick={() => navigate("/super-admin-dashboard")}
+            onClick={openSettings}
           >
             <div className="super-admin-card-icon">
               <Settings size={28} />
             </div>
-
             <h3>Settings</h3>
-            <p>
-              Super Admin account settings.
-            </p>
-
-            <span>Coming Soon</span>
+            <p>Manage Super Admin account settings.</p>
+            <span>Open Settings →</span>
           </button>
 
         </div>
-
       </main>
-
     </div>
   );
 }
