@@ -1,41 +1,257 @@
-/* ADD OWNER BUTTON */
+/* MAIN PAGE */
+.owner-management-page {
+  min-height: 100vh;
+  padding: 30px;
+  background: #f4f6fb;
+  color: #1e293b;
+  font-family: Arial, sans-serif;
+}
+
+/* HEADER */
+.owner-management-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 25px;
+  flex-wrap: wrap;
+}
+
+.owner-management-header h1 {
+  font-size: 26px;
+  font-weight: 700;
+  margin: 0;
+  color: #172554;
+}
+
+.owner-management-header p {
+  margin-top: 7px;
+  color: #64748b;
+  font-size: 14px;
+}
+
+/* BACK BUTTON */
+.owner-back-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #172554;
+  color: white;
+  border: none;
+  padding: 11px 18px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.owner-back-button:hover {
+  background: #263d75;
+}
+
+/* TOOLBAR */
+.owner-management-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.owner-search-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: white;
+  border: 1px solid #dbe2ef;
+  border-radius: 9px;
+  padding: 0 13px;
+  max-width: 380px;
+  width: 100%;
+  height: 44px;
+}
+
+.owner-search-box input {
+  border: none;
+  outline: none;
+  width: 100%;
+  font-size: 14px;
+  background: transparent;
+}
 
 .owner-toolbar-actions {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 
-.owner-add-button {
-  display: flex;
+/* BUTTONS */
+.owner-add-button,
+.owner-refresh-button {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 11px 18px;
   border: none;
   border-radius: 8px;
-  background: #5145cd;
-  color: #fff;
+  padding: 11px 16px;
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
 }
 
-.owner-add-button:hover {
-  background: #4035ad;
+.owner-add-button {
+  background: #2563eb;
+  color: white;
 }
 
-/* ADD OWNER MODAL */
+.owner-add-button:hover {
+  background: #1d4ed8;
+}
 
-.owner-add-modal {
-  width: 95%;
-  max-width: 550px;
+.owner-refresh-button {
+  background: #e8efff;
+  color: #1e40af;
+}
+
+.owner-refresh-button:hover {
+  background: #d7e3ff;
+}
+
+/* TABLE CONTAINER */
+.owner-table-container {
+  background: white;
+  border-radius: 12px;
+  overflow-x: auto;
+  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+  border: 1px solid #e5eaf3;
+}
+
+.owner-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 750px;
+}
+
+.owner-table th {
+  background: #172554;
+  color: white;
+  padding: 16px;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.owner-table td {
+  padding: 15px 16px;
+  border-bottom: 1px solid #edf0f5;
+  font-size: 14px;
+  color: #334155;
+}
+
+.owner-table tbody tr:hover {
+  background: #f8faff;
+}
+
+/* STATUS */
+.owner-status {
+  display: inline-block;
+  padding: 5px 11px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.owner-status.active {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.owner-status.inactive {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+/* ACTION BUTTONS */
+.owner-action-buttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.owner-action-buttons button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 7px;
+  padding: 8px;
+  cursor: pointer;
+}
+
+.owner-view-button {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.owner-edit-button {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.owner-delete-button {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.owner-toggle-button {
+  background: #e0e7ff;
+  color: #4338ca;
+}
+
+/* MODAL OVERLAY */
+.owner-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  background: rgba(15, 23, 42, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+/* DETAILS MODAL */
+.owner-details-modal {
+  width: 100%;
+  max-width: 520px;
+  background: white;
+  border-radius: 14px;
+  padding: 25px;
+  box-shadow: 0 15px 45px rgba(0, 0, 0, 0.2);
   max-height: 90vh;
   overflow-y: auto;
 }
 
+.owner-details-modal h2 {
+  color: #172554;
+  margin: 0 0 20px;
+  font-size: 21px;
+}
+
+.owner-details-modal p {
+  margin: 12px 0;
+  color: #475569;
+  font-size: 14px;
+}
+
+/* ADD OWNER MODAL */
+.owner-add-modal {
+  max-width: 560px;
+}
+
 .owner-add-form-body {
-  padding: 22px;
   display: flex;
   flex-direction: column;
   gap: 15px;
@@ -48,73 +264,103 @@
 }
 
 .owner-add-field label {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
-  color: #303047;
+  color: #334155;
 }
 
 .owner-add-field input,
 .owner-add-field textarea {
   width: 100%;
-  padding: 11px 13px;
-  border: 1px solid #d9d9e5;
-  border-radius: 7px;
+  box-sizing: border-box;
+  padding: 12px 13px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
   outline: none;
   font-size: 14px;
+  color: #1e293b;
+  background: #fff;
   font-family: inherit;
-  box-sizing: border-box;
 }
 
 .owner-add-field input:focus,
 .owner-add-field textarea:focus {
-  border-color: #5145cd;
-  box-shadow: 0 0 0 2px rgba(81, 69, 205, 0.1);
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
 }
 
 .owner-add-field textarea {
+  min-height: 75px;
   resize: vertical;
 }
 
 .owner-add-form-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 12px;
-  padding: 0 22px 22px;
+  gap: 10px;
+  margin-top: 8px;
 }
 
 .owner-cancel-button,
 .owner-add-submit-button {
   padding: 11px 18px;
   border: none;
-  border-radius: 7px;
+  border-radius: 8px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
 }
 
 .owner-cancel-button {
-  background: #eeeeF5;
-  color: #333;
+  background: #e2e8f0;
+  color: #334155;
 }
 
 .owner-add-submit-button {
-  background: #5145cd;
+  background: #2563eb;
   color: white;
 }
 
 .owner-add-submit-button:hover {
-  background: #4035ad;
+  background: #1d4ed8;
 }
 
-.owner-add-submit-button:disabled,
-.owner-cancel-button:disabled {
+.owner-add-submit-button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
 
-@media (max-width: 600px) {
+.owner-add-error {
+  background: #fee2e2;
+  color: #b91c1c;
+  padding: 10px;
+  border-radius: 7px;
+  font-size: 13px;
+}
+
+/* EMPTY / LOADING */
+.owner-empty-state {
+  text-align: center;
+  padding: 35px;
+  color: #64748b;
+}
+
+/* RESPONSIVE */
+@media (max-width: 768px) {
+  .owner-management-page {
+    padding: 18px;
+  }
+
+  .owner-management-header h1 {
+    font-size: 22px;
+  }
+
   .owner-management-toolbar {
-    flex-direction: column;
     align-items: stretch;
+  }
+
+  .owner-search-box {
+    max-width: 100%;
   }
 
   .owner-toolbar-actions {
@@ -124,12 +370,31 @@
   .owner-toolbar-actions button {
     flex: 1;
   }
+}
+
+@media (max-width: 480px) {
+  .owner-management-page {
+    padding: 13px;
+  }
+
+  .owner-management-header {
+    align-items: flex-start;
+  }
+
+  .owner-management-header h1 {
+    font-size: 20px;
+  }
+
+  .owner-details-modal {
+    padding: 18px;
+  }
 
   .owner-add-form-actions {
     flex-direction: column;
   }
 
-  .owner-add-form-actions button {
+  .owner-cancel-button,
+  .owner-add-submit-button {
     width: 100%;
   }
 }
