@@ -9,6 +9,7 @@ import {
   Power,
   RefreshCw,
   X,
+  Plus,
 } from "lucide-react";
 
 import API from "../api";
@@ -22,6 +23,19 @@ function OwnerManagement() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selectedOwner, setSelectedOwner] = useState(null);
+
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [addError, setAddError] = useState("");
+
+  const [formData, setFormData] = useState({
+    name: "",
+    email: "",
+    password: "",
+    phone: "",
+    pgName: "",
+    address: "",
+  });
 
   // FETCH OWNERS
   const fetchOwners = async (searchValue = "") => {
@@ -63,6 +77,88 @@ function OwnerManagement() {
   // BACK TO DASHBOARD
   const handleBack = () => {
     navigate("/super-admin-dashboard", { replace: true });
+  };
+
+  // FORM INPUT CHANGE
+  const handleInputChange = (e) => {
+    const { name, value } = e.target;
+
+    setFormData((previous) => ({
+      ...previous,
+      [name]: value,
+    }));
+  };
+
+  // OPEN ADD OWNER MODAL
+  const openAddModal = () => {
+    setFormData({
+      name: "",
+      email: "",
+      password: "",
+      phone: "",
+      pgName: "",
+      address: "",
+    });
+
+    setAddError("");
+    setShowAddModal(true);
+  };
+
+  // CREATE OWNER
+  const handleAddOwner = async (e) => {
+    e.preventDefault();
+    setAddError("");
+
+    if (
+      !formData.name.trim() ||
+      !formData.email.trim() ||
+      !formData.password
+    ) {
+      setAddError("Please fill all required fields.");
+      return;
+    }
+
+    if (formData.password.length < 8) {
+      setAddError("Password must be at least 8 characters.");
+      return;
+    }
+
+    try {
+      setAdding(true);
+
+      const response = await API.post("/super-admin/owners", {
+        name: formData.name.trim(),
+        email: formData.email.trim().toLowerCase(),
+        password: formData.password,
+        phone: formData.phone.trim(),
+        pgName: formData.pgName.trim(),
+        address: formData.address.trim(),
+      });
+
+      if (response.data.success) {
+        setShowAddModal(false);
+
+        setFormData({
+          name: "",
+          email: "",
+          password: "",
+          phone: "",
+          pgName: "",
+          address: "",
+        });
+
+        await fetchOwners(search);
+
+        alert("Owner created successfully!");
+      }
+    } catch (err) {
+      setAddError(
+        err.response?.data?.message ||
+          "Unable to create owner."
+      );
+    } finally {
+      setAdding(false);
+    }
   };
 
   // ACTIVATE / DEACTIVATE
@@ -220,14 +316,27 @@ function OwnerManagement() {
             />
           </div>
 
-          <button
-            type="button"
-            className="pg-refresh-button"
-            onClick={handleRefresh}
-          >
-            <RefreshCw size={17} />
-            Refresh
-          </button>
+          <div className="owner-toolbar-actions">
+
+            <button
+              type="button"
+              className="owner-add-button"
+              onClick={openAddModal}
+            >
+              <Plus size={18} />
+              Add Owner
+            </button>
+
+            <button
+              type="button"
+              className="pg-refresh-button"
+              onClick={handleRefresh}
+            >
+              <RefreshCw size={17} />
+              Refresh
+            </button>
+
+          </div>
 
         </div>
 
@@ -330,6 +439,138 @@ function OwnerManagement() {
         </div>
 
       </div>
+
+      {/* ADD OWNER MODAL */}
+      {showAddModal && (
+        <div
+          className="owner-modal-overlay"
+          onClick={() => !adding && setShowAddModal(false)}
+        >
+          <div
+            className="owner-details-modal owner-add-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+
+            <div className="owner-modal-header">
+              <h3>Add New Owner</h3>
+
+              <button
+                type="button"
+                disabled={adding}
+                onClick={() => setShowAddModal(false)}
+              >
+                <X size={21} />
+              </button>
+            </div>
+
+            <form onSubmit={handleAddOwner}>
+
+              <div className="owner-add-form-body">
+
+                <div className="owner-add-field">
+                  <label>Owner Name *</label>
+                  <input
+                    type="text"
+                    name="name"
+                    placeholder="Enter owner name"
+                    value={formData.name}
+                    onChange={handleInputChange}
+                    required
+                  />
+                </div>
+
+                <div className="owner-add-field">
+                  <label>Email Address *</label>
+                  <input
+                    type="email"
+                    name="email"
+                    placeholder="Enter email address"
+                    value={formData.email}
+                    onChange={handleInputChange}
+                    required
+                  />
+                </div>
+
+                <div className="owner-add-field">
+                  <label>Password *</label>
+                  <input
+                    type="password"
+                    name="password"
+                    placeholder="Minimum 8 characters"
+                    value={formData.password}
+                    onChange={handleInputChange}
+                    minLength={8}
+                    required
+                  />
+                </div>
+
+                <div className="owner-add-field">
+                  <label>Phone Number</label>
+                  <input
+                    type="tel"
+                    name="phone"
+                    placeholder="Enter phone number"
+                    value={formData.phone}
+                    onChange={handleInputChange}
+                  />
+                </div>
+
+                <div className="owner-add-field">
+                  <label>PG Name</label>
+                  <input
+                    type="text"
+                    name="pgName"
+                    placeholder="Enter PG name"
+                    value={formData.pgName}
+                    onChange={handleInputChange}
+                  />
+                </div>
+
+                <div className="owner-add-field">
+                  <label>Address</label>
+                  <textarea
+                    name="address"
+                    placeholder="Enter address"
+                    value={formData.address}
+                    onChange={handleInputChange}
+                    rows="3"
+                  />
+                </div>
+
+                {addError && (
+                  <div className="owner-error">
+                    {addError}
+                  </div>
+                )}
+
+              </div>
+
+              <div className="owner-add-form-actions">
+
+                <button
+                  type="button"
+                  className="owner-cancel-button"
+                  disabled={adding}
+                  onClick={() => setShowAddModal(false)}
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="submit"
+                  className="owner-add-submit-button"
+                  disabled={adding}
+                >
+                  {adding ? "Creating..." : "Create Owner"}
+                </button>
+
+              </div>
+
+            </form>
+
+          </div>
+        </div>
+      )}
 
       {/* OWNER DETAILS */}
       {selectedOwner && (

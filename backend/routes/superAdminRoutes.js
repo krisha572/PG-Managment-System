@@ -122,7 +122,6 @@ router.patch("/change-password", async (req, res) => {
       });
     }
 
-    // Find only the logged-in Super Admin account
     const admin = await User.findOne({
       _id: req.user._id,
       role: "SuperAdmin",
@@ -160,6 +159,86 @@ router.patch("/change-password", async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Failed to change password.",
+    });
+  }
+});
+
+// ==========================================
+// CREATE NEW OWNER
+// POST /api/super-admin/owners
+// ==========================================
+
+router.post("/owners", async (req, res) => {
+  try {
+    const {
+      name,
+      email,
+      password,
+      phone,
+      pgName,
+      address,
+    } = req.body;
+
+    if (!name?.trim() || !email?.trim() || !password) {
+      return res.status(400).json({
+        success: false,
+        message: "Name, email and password are required.",
+      });
+    }
+
+    if (password.length < 8) {
+      return res.status(400).json({
+        success: false,
+        message: "Password must be at least 8 characters.",
+      });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+
+    const existingUser = await User.findOne({
+      email: normalizedEmail,
+    });
+
+    if (existingUser) {
+      return res.status(409).json({
+        success: false,
+        message: "Email already registered.",
+      });
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 12);
+
+    const owner = await User.create({
+      name: name.trim(),
+      email: normalizedEmail,
+      password: hashedPassword,
+      phone: phone || "",
+      pgName: pgName || "",
+      address: address || "",
+      role: "Owner",
+      isActive: true,
+    });
+
+    return res.status(201).json({
+      success: true,
+      message: "Owner created successfully.",
+      owner: {
+        id: owner._id,
+        name: owner.name,
+        email: owner.email,
+        phone: owner.phone,
+        pgName: owner.pgName,
+        address: owner.address,
+        role: owner.role,
+        isActive: owner.isActive,
+      },
+    });
+  } catch (error) {
+    console.error("CREATE OWNER ERROR:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to create owner.",
     });
   }
 });
