@@ -1,163 +1,103 @@
-import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import PublicNavbar from "../components/PublicNavbar";
 import PublicFooter from "../components/PublicFooter";
-import API from "../api";
 import "./Rooms.css";
 
 function Rooms() {
-  const [rooms, setRooms] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const fetchRooms = async () => {
-      try {
-        const response = await API.get("/rooms");
-        const data = response.data.rooms || response.data;
-        setRooms(Array.isArray(data) ? data : []);
-      } catch (error) {
-        console.error("Rooms Error:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchRooms();
-  }, []);
-
-  const availableRooms = rooms.filter(
-    (room) =>
-      room.isActive !== false &&
-      Number(room.totalBeds || 0) > Number(room.occupiedBeds || 0)
-  );
+  const roomTypes = [
+    {
+      icon: "🛏️",
+      name: "Single Sharing",
+      description: "Enjoy your personal space with privacy and comfort.",
+      features: [
+        "Private Space",
+        "Comfortable Bed",
+        "Personal Storage",
+      ],
+      label: "Maximum Privacy",
+    },
+    {
+      icon: "🏠",
+      name: "Double Sharing",
+      description: "A comfortable room shared with one other person.",
+      features: [
+        "Shared Room",
+        "Comfortable Beds",
+        "Storage Space",
+      ],
+      label: "Popular Choice",
+    },
+    {
+      icon: "🏢",
+      name: "Triple Sharing",
+      description: "Affordable accommodation with a friendly environment.",
+      features: [
+        "Shared Room",
+        "Comfortable Beds",
+        "Budget Friendly",
+      ],
+      label: "Budget Friendly",
+    },
+  ];
 
   return (
     <div className="rooms-page">
-
       <PublicNavbar />
 
-      {/* HERO SECTION */}
       <section className="rooms-hero">
-        <span>STAYEASE PG</span>
-
-        <h1>Find Your Perfect Room</h1>
-
+        <span>OUR ACCOMMODATION</span>
+        <h1>Find a Room That Feels Like Home</h1>
         <p>
-          Discover comfortable, secure and affordable rooms
-          designed to make your stay peaceful and enjoyable.
+          Explore comfortable accommodation options designed
+          for your convenience and lifestyle.
         </p>
       </section>
 
-      {/* ROOMS SECTION */}
       <section className="rooms-section">
-
         <div className="rooms-heading">
-          <span>OUR ACCOMMODATION</span>
-
-          <h2>Explore Our Rooms</h2>
-
-          <p>
-            Choose the perfect accommodation according to
-            your comfort and budget.
-          </p>
+          <span>ROOM OPTIONS</span>
+          <h2>Choose Your Perfect Space</h2>
+          <p>Find the right room according to your needs.</p>
         </div>
 
-        {loading ? (
-          <p style={{ textAlign: "center" }}>
-            Loading rooms...
-          </p>
-        ) : availableRooms.length === 0 ? (
-          <p style={{ textAlign: "center" }}>
-            No rooms are currently available.
-          </p>
-        ) : (
-          <div className="rooms-grid">
+        <div className="rooms-grid">
+          {roomTypes.map((room, index) => (
+            <div className="room-card" key={index}>
+              <div className="room-card-top">
+                <span className="room-icon">{room.icon}</span>
+                <span className="room-label">{room.label}</span>
+              </div>
 
-            {availableRooms.map((room) => {
-              const availableBeds =
-                Number(room.totalBeds || 0) -
-                Number(room.occupiedBeds || 0);
+              <h3>{room.name}</h3>
+              <p>{room.description}</p>
 
-              return (
-                <div className="room-card" key={room._id}>
-
-                  <div className="room-card-top">
-                    <div className="room-icon">🛏️</div>
-
-                    <span className="room-label">
-                      {room.roomType || "Room"}
-                    </span>
+              <div className="room-features">
+                {room.features.map((feature, i) => (
+                  <div key={i}>
+                    <span>✓</span>
+                    {feature}
                   </div>
+                ))}
+              </div>
 
-                  <h3>Room {room.roomNumber}</h3>
-
-                  <p>
-                    Comfortable and well-maintained accommodation
-                    for a peaceful living experience.
-                  </p>
-
-                  <div className="room-features">
-
-                    <div>
-                      <span>✓</span>
-                      Room Type: {room.roomType}
-                    </div>
-
-                    <div>
-                      <span>✓</span>
-                      Total Beds: {room.totalBeds}
-                    </div>
-
-                    <div>
-                      <span>✓</span>
-                      Available Beds: {availableBeds}
-                    </div>
-
-                    <div>
-                      <span>✓</span>
-                      Floor: {room.floor || "Not specified"}
-                    </div>
-
-                  </div>
-
-                  <h3>
-                    ₹{Number(room.rentPerBed || 0).toLocaleString("en-IN")}
-                    <small style={{ fontSize: "13px", color: "#64748b" }}>
-                      {" "}/ bed / month
-                    </small>
-                  </h3>
-
-                  <Link to="/login" className="room-button">
-                    Enquire Now
-                  </Link>
-
-                </div>
-              );
-            })}
-
-          </div>
-        )}
-
+              <Link to="/register" className="room-button">
+                Get Started →
+              </Link>
+            </div>
+          ))}
+        </div>
       </section>
 
-      {/* CONTACT SECTION */}
       <section className="rooms-contact">
-
         <h2>Looking for Your Perfect Stay?</h2>
-
-        <p>
-          Join StayEase PG and enjoy a comfortable and secure
-          living experience.
-        </p>
+        <p>Create an account and explore StayManager.</p>
 
         <Link to="/register">
-          Create Your Account
+          Create Your Account →
         </Link>
-
       </section>
 
       <PublicFooter />
-
     </div>
   );
 }
