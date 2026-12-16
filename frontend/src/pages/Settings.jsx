@@ -4,49 +4,52 @@ import {
   ArrowLeft,
   User,
   Mail,
-  Lock,
+  ShieldCheck,
+  RefreshCw,
+  LockKeyhole,
   Save,
+  Pencil,
   Eye,
   EyeOff,
-  RefreshCw,
 } from "lucide-react";
 
 import API from "../api";
 import "./Settings.css";
 
-const Settings = () => {
+function Settings() {
   const navigate = useNavigate();
+
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  const [editMode, setEditMode] = useState(false);
+  const [profileLoading, setProfileLoading] = useState(false);
 
   const [profile, setProfile] = useState({
     name: "",
     email: "",
   });
 
-  const [passwords, setPasswords] = useState({
+  const [password, setPassword] = useState({
     currentPassword: "",
     newPassword: "",
     confirmPassword: "",
   });
 
-  const [showPasswords, setShowPasswords] = useState({
+  const [showPassword, setShowPassword] = useState({
     current: false,
     new: false,
     confirm: false,
   });
 
-  const [loading, setLoading] = useState(true);
-  const [profileLoading, setProfileLoading] = useState(false);
-  const [passwordLoading, setPasswordLoading] = useState(false);
-
-  const [profileMessage, setProfileMessage] = useState({
+  const [message, setMessage] = useState({
     type: "",
     text: "",
   });
 
-  const [passwordMessage, setPasswordMessage] = useState({
-    type: "",
-    text: "",
-  });
+  const showMessage = (type, text) => {
+    setMessage({ type, text });
+  };
 
   const fetchProfile = async () => {
     try {
@@ -54,21 +57,19 @@ const Settings = () => {
 
       const response = await API.get("/super-admin/me");
 
-      if (response.data.success) {
-        const admin = response.data.user || response.data.admin;
+      const admin = response.data.user;
 
-        setProfile({
-          name: admin?.name || "",
-          email: admin?.email || "",
-        });
-      }
-    } catch (error) {
-      setProfileMessage({
-        type: "error",
-        text:
-          error.response?.data?.message ||
-          "Unable to load Super Admin profile.",
+      setUser(admin);
+      setProfile({
+        name: admin.name || "",
+        email: admin.email || "",
       });
+    } catch (error) {
+      showMessage(
+        "error",
+        error.response?.data?.message ||
+          "Unable to load profile."
+      );
     } finally {
       setLoading(false);
     }
@@ -78,6 +79,7 @@ const Settings = () => {
     fetchProfile();
   }, []);
 
+  // EDIT PROFILE
   const handleProfileChange = (e) => {
     setProfile({
       ...profile,
@@ -85,132 +87,123 @@ const Settings = () => {
     });
   };
 
-  const handlePasswordChange = (e) => {
-    setPasswords({
-      ...passwords,
-      [e.target.name]: e.target.value,
-    });
-  };
-
   const handleProfileSubmit = async (e) => {
     e.preventDefault();
 
-    setProfileMessage({ type: "", text: "" });
-
     if (!profile.name.trim() || !profile.email.trim()) {
-      setProfileMessage({
-        type: "error",
-        text: "Name and email are required.",
-      });
+      showMessage("error", "Name and email are required.");
       return;
     }
 
     try {
       setProfileLoading(true);
+      setMessage({ type: "", text: "" });
 
       const response = await API.put("/super-admin/profile", {
         name: profile.name.trim(),
-        email: profile.email.trim(),
+        email: profile.email.trim().toLowerCase(),
       });
 
-      const updatedUser = response.data.user;
+      setUser(response.data.user);
 
       setProfile({
-        name: updatedUser.name,
-        email: updatedUser.email,
+        name: response.data.user.name,
+        email: response.data.user.email,
       });
 
-      setProfileMessage({
-        type: "success",
-        text: response.data.message || "Profile updated successfully.",
-      });
+      setEditMode(false);
+
+      showMessage(
+        "success",
+        response.data.message || "Profile updated successfully."
+      );
     } catch (error) {
-      setProfileMessage({
-        type: "error",
-        text:
-          error.response?.data?.message ||
-          "Unable to update profile.",
-      });
+      showMessage(
+        "error",
+        error.response?.data?.message ||
+          "Failed to update profile."
+      );
     } finally {
       setProfileLoading(false);
     }
   };
 
+  // CHANGE PASSWORD
+  const handlePasswordChange = (e) => {
+    setPassword({
+      ...password,
+      [e.target.name]: e.target.value,
+    });
+  };
+
   const handlePasswordSubmit = async (e) => {
     e.preventDefault();
 
-    setPasswordMessage({ type: "", text: "" });
-
     if (
-      !passwords.currentPassword ||
-      !passwords.newPassword ||
-      !passwords.confirmPassword
+      !password.currentPassword ||
+      !password.newPassword ||
+      !password.confirmPassword
     ) {
-      setPasswordMessage({
-        type: "error",
-        text: "Please fill all password fields.",
-      });
+      showMessage("error", "Please fill all password fields.");
       return;
     }
 
-    if (passwords.newPassword.length < 8) {
-      setPasswordMessage({
-        type: "error",
-        text: "New password must be at least 8 characters.",
-      });
+    if (password.newPassword.length < 8) {
+      showMessage(
+        "error",
+        "New password must contain at least 8 characters."
+      );
       return;
     }
 
-    if (passwords.newPassword !== passwords.confirmPassword) {
-      setPasswordMessage({
-        type: "error",
-        text: "New password and confirm password do not match.",
-      });
+    if (password.newPassword !== password.confirmPassword) {
+      showMessage(
+        "error",
+        "New password and confirm password do not match."
+      );
       return;
     }
 
     try {
-      setPasswordLoading(true);
+      setMessage({ type: "", text: "" });
 
       const response = await API.patch(
         "/super-admin/change-password",
-        passwords
+        password
       );
 
-      setPasswordMessage({
-        type: "success",
-        text: response.data.message || "Password changed successfully.",
-      });
-
-      setPasswords({
+      setPassword({
         currentPassword: "",
         newPassword: "",
         confirmPassword: "",
       });
+
+      showMessage(
+        "success",
+        response.data.message || "Password changed successfully."
+      );
     } catch (error) {
-      setPasswordMessage({
-        type: "error",
-        text:
-          error.response?.data?.message ||
-          "Unable to change password.",
-      });
-    } finally {
-      setPasswordLoading(false);
+      showMessage(
+        "error",
+        error.response?.data?.message ||
+          "Failed to change password."
+      );
     }
   };
 
   const togglePassword = (field) => {
-    setShowPasswords((prev) => ({
-      ...prev,
-      [field]: !prev[field],
-    }));
+    setShowPassword({
+      ...showPassword,
+      [field]: !showPassword[field],
+    });
   };
 
   if (loading) {
     return (
-      <div className="settings-loading">
-        <RefreshCw className="settings-spinner" size={25} />
-        <p>Loading Settings...</p>
+      <div className="settings-page">
+        <div className="settings-loading">
+          Loading Settings...
+        </div>
       </div>
     );
   }
@@ -219,8 +212,9 @@ const Settings = () => {
     <div className="settings-page">
       <div className="settings-header">
         <div>
+          <span className="settings-tag">ACCOUNT SETTINGS</span>
           <h1>Settings</h1>
-          <p>Manage your Super Admin profile and password.</p>
+          <p>Manage your Super Admin account and security.</p>
         </div>
 
         <button
@@ -232,28 +226,55 @@ const Settings = () => {
         </button>
       </div>
 
-      <div className="settings-content">
-        {/* PROFILE SETTINGS */}
-        <section className="settings-card">
-          <div className="settings-card-heading">
-            <div className="settings-icon">
-              <User size={22} />
-            </div>
+      {message.text && (
+        <div className={`settings-message ${message.type}`}>
+          {message.text}
+        </div>
+      )}
 
-            <div>
-              <h2>Profile Settings</h2>
-              <p>Update your Super Admin account details.</p>
-            </div>
+      {/* PROFILE CARD */}
+      <div className="settings-card">
+        <div className="settings-card-heading">
+          <div>
+            <h2>Profile Information</h2>
+            <p>View and update your personal details.</p>
           </div>
 
-          <form onSubmit={handleProfileSubmit}>
-            <div className="settings-form-group">
-              <label htmlFor="admin-name">Full Name</label>
+          {!editMode && (
+            <button
+              className="settings-edit-button"
+              onClick={() => {
+                setProfile({
+                  name: user?.name || "",
+                  email: user?.email || "",
+                });
+                setMessage({ type: "", text: "" });
+                setEditMode(true);
+              }}
+            >
+              <Pencil size={16} />
+              Edit Profile
+            </button>
+          )}
+        </div>
 
-              <div className="settings-input-wrap">
-                <User size={18} />
+        <div className="settings-profile-top">
+          <div className="settings-avatar">
+            <User size={32} />
+          </div>
+
+          <div>
+            <h2>{user?.name}</h2>
+            <span className="settings-role">Super Admin</span>
+          </div>
+        </div>
+
+        {editMode ? (
+          <form onSubmit={handleProfileSubmit}>
+            <div className="settings-form-grid">
+              <div className="settings-field">
+                <label>Full Name</label>
                 <input
-                  id="admin-name"
                   type="text"
                   name="name"
                   value={profile.name}
@@ -262,15 +283,10 @@ const Settings = () => {
                   required
                 />
               </div>
-            </div>
 
-            <div className="settings-form-group">
-              <label htmlFor="admin-email">Email Address</label>
-
-              <div className="settings-input-wrap">
-                <Mail size={18} />
+              <div className="settings-field">
+                <label>Email Address</label>
                 <input
-                  id="admin-email"
                   type="email"
                   name="email"
                   value={profile.email}
@@ -281,142 +297,170 @@ const Settings = () => {
               </div>
             </div>
 
-            {profileMessage.text && (
-              <div className={`settings-message ${profileMessage.type}`}>
-                {profileMessage.text}
-              </div>
-            )}
+            <div className="settings-form-actions">
+              <button
+                type="button"
+                className="settings-cancel-button"
+                onClick={() => {
+                  setEditMode(false);
+                  setProfile({
+                    name: user?.name || "",
+                    email: user?.email || "",
+                  });
+                }}
+              >
+                Cancel
+              </button>
 
-            <button
-              type="submit"
-              className="settings-submit-button"
-              disabled={profileLoading}
-            >
-              <Save size={17} />
-              {profileLoading ? "Updating..." : "Update Profile"}
-            </button>
+              <button
+                type="submit"
+                className="settings-save-button"
+                disabled={profileLoading}
+              >
+                <Save size={17} />
+                {profileLoading ? "Saving..." : "Save Changes"}
+              </button>
+            </div>
           </form>
-        </section>
-
-        {/* CHANGE PASSWORD */}
-        <section className="settings-card">
-          <div className="settings-card-heading">
-            <div className="settings-icon">
-              <Lock size={22} />
+        ) : (
+          <div className="settings-details-grid">
+            <div className="settings-detail">
+              <span><User size={17} /> Full Name</span>
+              <h3>{user?.name || "Not Available"}</h3>
             </div>
 
-            <div>
-              <h2>Change Password</h2>
-              <p>Choose a strong password for your account.</p>
+            <div className="settings-detail">
+              <span><Mail size={17} /> Email Address</span>
+              <h3>{user?.email || "Not Available"}</h3>
+            </div>
+
+            <div className="settings-detail">
+              <span><ShieldCheck size={17} /> Account Role</span>
+              <h3>Super Admin</h3>
             </div>
           </div>
+        )}
+      </div>
 
-          <form onSubmit={handlePasswordSubmit}>
-            <div className="settings-form-group">
-              <label htmlFor="current-password">Current Password</label>
+      {/* CHANGE PASSWORD CARD */}
+      <div className="settings-card password-card">
+        <div className="settings-card-heading">
+          <div>
+            <h2>Change Password</h2>
+            <p>Update your account password securely.</p>
+          </div>
 
-              <div className="settings-input-wrap">
-                <Lock size={18} />
+          <div className="settings-password-icon">
+            <LockKeyhole size={23} />
+          </div>
+        </div>
+
+        <form onSubmit={handlePasswordSubmit}>
+          <div className="settings-password-grid">
+            <div className="settings-field">
+              <label>Current Password</label>
+              <div className="settings-password-input">
                 <input
-                  id="current-password"
-                  type={showPasswords.current ? "text" : "password"}
+                  type={showPassword.current ? "text" : "password"}
                   name="currentPassword"
-                  value={passwords.currentPassword}
+                  value={password.currentPassword}
                   onChange={handlePasswordChange}
                   placeholder="Enter current password"
                   autoComplete="current-password"
-                  required
                 />
                 <button
                   type="button"
-                  className="settings-eye-button"
                   onClick={() => togglePassword("current")}
                   aria-label="Toggle current password visibility"
                 >
-                  {showPasswords.current ? <EyeOff size={18} /> : <Eye size={18} />}
+                  {showPassword.current ? <EyeOff /> : <Eye />}
                 </button>
               </div>
             </div>
 
-            <div className="settings-form-group">
-              <label htmlFor="new-password">New Password</label>
-
-              <div className="settings-input-wrap">
-                <Lock size={18} />
+            <div className="settings-field">
+              <label>New Password</label>
+              <div className="settings-password-input">
                 <input
-                  id="new-password"
-                  type={showPasswords.new ? "text" : "password"}
+                  type={showPassword.new ? "text" : "password"}
                   name="newPassword"
-                  value={passwords.newPassword}
+                  value={password.newPassword}
                   onChange={handlePasswordChange}
                   placeholder="Enter new password"
                   autoComplete="new-password"
-                  minLength={8}
-                  required
                 />
                 <button
                   type="button"
-                  className="settings-eye-button"
                   onClick={() => togglePassword("new")}
                   aria-label="Toggle new password visibility"
                 >
-                  {showPasswords.new ? <EyeOff size={18} /> : <Eye size={18} />}
+                  {showPassword.new ? <EyeOff /> : <Eye />}
                 </button>
               </div>
             </div>
 
-            <div className="settings-form-group">
-              <label htmlFor="confirm-password">Confirm New Password</label>
-
-              <div className="settings-input-wrap">
-                <Lock size={18} />
+            <div className="settings-field">
+              <label>Confirm New Password</label>
+              <div className="settings-password-input">
                 <input
-                  id="confirm-password"
-                  type={showPasswords.confirm ? "text" : "password"}
+                  type={showPassword.confirm ? "text" : "password"}
                   name="confirmPassword"
-                  value={passwords.confirmPassword}
+                  value={password.confirmPassword}
                   onChange={handlePasswordChange}
                   placeholder="Confirm new password"
                   autoComplete="new-password"
-                  minLength={8}
-                  required
                 />
                 <button
                   type="button"
-                  className="settings-eye-button"
                   onClick={() => togglePassword("confirm")}
                   aria-label="Toggle confirm password visibility"
                 >
-                  {showPasswords.confirm ? <EyeOff size={18} /> : <Eye size={18} />}
+                  {showPassword.confirm ? <EyeOff /> : <Eye />}
                 </button>
               </div>
             </div>
+          </div>
 
-            <p className="settings-password-hint">
-              Password must contain at least 8 characters.
-            </p>
+          <p className="settings-password-note">
+            Your new password must be at least 8 characters long.
+          </p>
 
-            {passwordMessage.text && (
-              <div className={`settings-message ${passwordMessage.type}`}>
-                {passwordMessage.text}
-              </div>
-            )}
-
+          <div className="settings-form-actions">
             <button
               type="submit"
-              className="settings-submit-button"
-              disabled={passwordLoading}
+              className="settings-save-button"
             >
-              <Lock size={17} />
-              {passwordLoading ? "Changing..." : "Change Password"}
+              <LockKeyhole size={17} />
+              Change Password
             </button>
-          </form>
-        </section>
+          </div>
+        </form>
+      </div>
+
+      {/* SECURITY CARD */}
+      <div className="settings-security-card">
+        <ShieldCheck size={27} />
+
+        <div>
+          <h3>Account Security</h3>
+          <p>
+            Only your authenticated Super Admin account can
+            update these profile details and change its password.
+          </p>
+        </div>
+      </div>
+
+      <div className="settings-refresh-area">
+        <button
+          className="settings-refresh-button"
+          onClick={fetchProfile}
+        >
+          <RefreshCw size={16} />
+          Refresh Profile
+        </button>
       </div>
     </div>
   );
-};
+}
 
 export default Settings;
-
-
