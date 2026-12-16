@@ -11,6 +11,7 @@ import paymentRoutes from "./routes/paymentRoutes.js";
 import ComplaintsRoutes from "./routes/ComplaintsRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
 import superAdminRoutes from "./routes/superAdminRoutes.js";
+import contactRoutes from "./routes/ContactRoutes.js";
 
 dotenv.config();
 
@@ -52,6 +53,7 @@ app.use("/api/payments", paymentRoutes);
 app.use("/api/complaints", ComplaintsRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/super-admin", superAdminRoutes);
+app.use("/api/contact", contactRoutes);
 
 // Backend home route
 app.get("/", (req, res) => {

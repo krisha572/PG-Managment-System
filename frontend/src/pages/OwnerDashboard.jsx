@@ -25,6 +25,7 @@ import OwnerRooms from "./OwnerRooms";
 import OwnerUsers from "./OwnerUsers";
 import OwnerPayments from "./OwnerPayments";
 import OwnerComplaints from "./OwnerComplaints";
+import OwnerContactMessages from "./OwnerContactMessages";
 import OwnerNotifications from "./OwnerNotifications";
 import OwnerReports from "./OwnerReports";
 import OwnerProfile from "./OwnerProfile";
@@ -175,12 +176,14 @@ function OwnerDashboard() {
     )
     .slice(0, 5);
 
+  // SIDEBAR MENU
   const menuItems = [
     { name: "Dashboard", icon: LayoutDashboard },
     { name: "Rooms", icon: BedDouble },
     { name: "Users", icon: Users },
     { name: "Payments", icon: Wallet },
     { name: "Complaints", icon: MessageSquare },
+    { name: "Contact Messages", icon: MessageSquare },
     { name: "Notifications", icon: Bell },
     { name: "Reports", icon: FileText },
     { name: "Profile", icon: UserRound },
@@ -191,6 +194,11 @@ function OwnerDashboard() {
     if (activeMenu === "Users") return <OwnerUsers />;
     if (activeMenu === "Payments") return <OwnerPayments />;
     if (activeMenu === "Complaints") return <OwnerComplaints />;
+
+    if (activeMenu === "Contact Messages") {
+      return <OwnerContactMessages />;
+    }
+
     if (activeMenu === "Notifications") return <OwnerNotifications />;
     if (activeMenu === "Reports") return <OwnerReports />;
     if (activeMenu === "Profile") return <OwnerProfile />;

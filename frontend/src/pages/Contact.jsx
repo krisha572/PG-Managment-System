@@ -1,6 +1,7 @@
 import { useState } from "react";
 import PublicNavbar from "../components/PublicNavbar";
 import PublicFooter from "../components/PublicFooter";
+import API from "../api";
 import "./Contact.css";
 
 function Contact() {
@@ -8,26 +9,47 @@ function Contact() {
     name: "",
     email: "",
     phone: "",
-    message: ""
+    message: "",
   });
+
+  const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
     setFormData({
       ...formData,
-      [e.target.name]: e.target.value
+      [e.target.name]: e.target.value,
     });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    alert("Thank you! Your message has been received.");
 
-    setFormData({
-      name: "",
-      email: "",
-      phone: "",
-      message: ""
-    });
+    try {
+      setLoading(true);
+
+      const response = await API.post("/contact", formData);
+
+      alert(
+        response.data.message ||
+          "Thank you! Your message has been received."
+      );
+
+      setFormData({
+        name: "",
+        email: "",
+        phone: "",
+        message: "",
+      });
+    } catch (error) {
+      console.error("CONTACT FORM ERROR:", error);
+
+      alert(
+        error.response?.data?.message ||
+          "Failed to send message. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -120,7 +142,9 @@ function Contact() {
             required
           />
 
-          <button type="submit">Send Message →</button>
+          <button type="submit" disabled={loading}>
+            {loading ? "Sending..." : "Send Message →"}
+          </button>
         </form>
       </section>
 
