@@ -1,457 +1,415 @@
-import { useState, useEffect } from "react";
-import {
-  BedDouble,
-  Plus,
-  Search,
-  Pencil,
-  Trash2,
-  X,
-  Users,
-  IndianRupee,
-  CheckCircle,
-  AlertCircle,
-} from "lucide-react";
-
+import { useEffect, useState } from "react";
 import API from "../api";
 import "./OwnerRooms.css";
 
 function OwnerRooms() {
+  const [pgs, setPgs] = useState([]);
+  const [selectedPG, setSelectedPG] = useState("");
   const [rooms, setRooms] = useState([]);
-  const [search, setSearch] = useState("");
-  const [showForm, setShowForm] = useState(false);
-  const [editId, setEditId] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState(null);
 
-  const emptyForm = {
-    roomNo: "",
-    type: "Single",
-    floor: "Ground",
-    capacity: 1,
-    occupied: 0,
-    rent: "",
+  const initialForm = {
+    roomNumber: "",
+    roomType: "Single",
+    floor: "",
+    totalBeds: 1,
+    rentPerBed: "",
   };
 
-  const [form, setForm] = useState(emptyForm);
+  const [form, setForm] = useState(initialForm);
 
-  // FETCH ROOMS FROM DATABASE
-  const fetchRooms = async () => {
+  useEffect(() => {
+    loadPGs();
+  }, []);
+
+  useEffect(() => {
+    if (selectedPG) {
+      loadRooms(selectedPG);
+    } else {
+      setRooms([]);
+    }
+  }, [selectedPG]);
+
+  const loadPGs = async () => {
     try {
       setLoading(true);
-      const response = await API.get("/rooms");
+      const res = await API.get("/pgs/my-pgs");
+      const data = Array.isArray(res.data)
+        ? res.data
+        : res.data.pgs || [];
 
-      const data = Array.isArray(response.data)
-        ? response.data
-        : response.data.rooms || [];
+      setPgs(data);
 
-      setRooms(data);
-    } catch (error) {
-      console.error("Fetch rooms error:", error);
-      alert(error.response?.data?.message || "Rooms load nahi ho paye.");
+      if (data.length > 0) {
+        setSelectedPG(data[0]._id);
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to load PGs.");
     } finally {
       setLoading(false);
     }
   };
 
-  useEffect(() => {
-    fetchRooms();
-  }, []);
+  const loadRooms = async (pgId) => {
+    try {
+      setLoading(true);
+      setError("");
 
-  // DATABASE DATA TO UI FORMAT
-  const formatRoom = (room) => ({
-    id: room._id,
-    roomNo: room.roomNumber,
-    type: room.roomType,
-    floor: room.floor,
-    capacity: room.totalBeds,
-    occupied: room.occupiedBeds,
-    rent: room.rentPerBed,
-  });
+      const res = await API.get(`/rooms?pgId=${pgId}`);
+      setRooms(res.data.rooms || []);
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to load rooms.");
+      setRooms([]);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-  const totalRooms = rooms.length;
+  const handleChange = (e) => {
+    setForm({
+      ...form,
+      [e.target.name]: e.target.value,
+    });
+  };
 
-  const occupiedRooms = rooms.filter(
-    (room) => room.occupiedBeds >= room.totalBeds
-  ).length;
+  const openAddForm = () => {
+    setEditingId(null);
+    setForm(initialForm);
+    setError("");
+    setSuccess("");
+    setShowForm(true);
+  };
 
-  const availableRooms = rooms.filter(
-    (room) => room.occupiedBeds < room.totalBeds
-  ).length;
+  const openEditForm = (room) => {
+    setEditingId(room._id);
+    setForm({
+      roomNumber: room.roomNumber,
+      roomType: room.roomType,
+      floor: room.floor,
+      totalBeds: room.totalBeds,
+      rentPerBed: room.rentPerBed,
+    });
+    setError("");
+    setSuccess("");
+    setShowForm(true);
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    if (!selectedPG) {
+      setError("Please select a PG.");
+      return;
+    }
+
+    try {
+      setSaving(true);
+      setError("");
+      setSuccess("");
+
+      const payload = {
+        ...form,
+        pgId: selectedPG,
+        totalBeds: Number(form.totalBeds),
+        rentPerBed: Number(form.rentPerBed),
+      };
+
+      if (editingId) {
+        await API.put(`/rooms/${editingId}`, payload);
+        setSuccess("Room updated successfully.");
+      } else {
+        await API.post("/rooms", payload);
+        setSuccess("Room added successfully.");
+      }
+
+      setShowForm(false);
+      setEditingId(null);
+      setForm(initialForm);
+
+      await loadRooms(selectedPG);
+    } catch (err) {
+      setError(err.response?.data?.message || "Unable to save room.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const deleteRoom = async (roomId) => {
+    const confirmDelete = window.confirm(
+      "Are you sure you want to delete this room?"
+    );
+
+    if (!confirmDelete) return;
+
+    try {
+      setError("");
+      setSuccess("");
+
+      await API.delete(`/rooms/${roomId}?pgId=${selectedPG}`);
+
+      setSuccess("Room deleted successfully.");
+      await loadRooms(selectedPG);
+    } catch (err) {
+      setError(err.response?.data?.message || "Unable to delete room.");
+    }
+  };
 
   const totalBeds = rooms.reduce(
     (sum, room) => sum + Number(room.totalBeds || 0),
     0
   );
 
-  const filteredRooms = rooms
-    .map(formatRoom)
-    .filter((room) =>
-      String(room.roomNo).toLowerCase().includes(search.toLowerCase())
-    );
+  const occupiedBeds = rooms.reduce(
+    (sum, room) => sum + Number(room.occupiedBeds || 0),
+    0
+  );
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setForm((previous) => ({ ...previous, [name]: value }));
-  };
+  const availableBeds = totalBeds - occupiedBeds;
 
-  const openAddForm = () => {
-    setEditId(null);
-    setForm(emptyForm);
-    setShowForm(true);
-  };
-
-  // ADD / UPDATE ROOM IN DATABASE
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-
-    const capacity = Number(form.capacity);
-    const occupied = Number(form.occupied);
-    const rent = Number(form.rent);
-
-    if (
-      !form.roomNo.trim() ||
-      !form.floor.trim() ||
-      capacity < 1 ||
-      rent < 1 ||
-      occupied < 0 ||
-      occupied > capacity
-    ) {
-      alert("Please enter valid room details.");
-      return;
-    }
-
-    const roomData = {
-      roomNumber: form.roomNo.trim(),
-      roomType: form.type,
-      floor: form.floor.trim(),
-      totalBeds: capacity,
-      occupiedBeds: occupied,
-      rentPerBed: rent,
-    };
-
-    try {
-      if (editId) {
-        await API.put(`/rooms/${editId}`, roomData);
-        alert("Room updated successfully!");
-      } else {
-        await API.post("/rooms", roomData);
-        alert("Room added successfully!");
-      }
-
-      setShowForm(false);
-      setForm(emptyForm);
-      setEditId(null);
-
-      await fetchRooms();
-    } catch (error) {
-      console.error("Save room error:", error);
-      alert(
-        error.response?.data?.message || "Room save nahi ho paya."
-      );
-    }
-  };
-
-  // EDIT ROOM
-  const handleEdit = (room) => {
-    setEditId(room._id);
-
-    setForm({
-      roomNo: room.roomNumber,
-      type: room.roomType,
-      floor: room.floor,
-      capacity: room.totalBeds,
-      occupied: room.occupiedBeds,
-      rent: room.rentPerBed,
-    });
-
-    setShowForm(true);
-  };
-
-  // DELETE ROOM FROM DATABASE
-  const handleDelete = async (id) => {
-    const confirmDelete = window.confirm(
-      "Are you sure you want to permanently delete this room?"
-    );
-
-    if (!confirmDelete) return;
-
-    try {
-      await API.delete(`/rooms/${id}`);
-
-      alert("Room deleted successfully!");
-
-      await fetchRooms();
-    } catch (error) {
-      console.error("Delete room error:", error);
-      alert(
-        error.response?.data?.message || "Room delete nahi ho paya."
-      );
-    }
-  };
+  if (loading && pgs.length === 0) {
+    return <div className="rooms-loading">Loading PG information...</div>;
+  }
 
   return (
-    <div className="owner-rooms-page">
-      <div className="owner-rooms-heading">
+    <div className="owner-rooms">
+      <div className="rooms-header">
         <div>
-          <h1>Room Management</h1>
-          <p>Manage your PG rooms and bed availability.</p>
+          <h2>Rooms & Beds</h2>
+          <p>Manage rooms and bed availability for each PG.</p>
         </div>
 
-        <button className="owner-add-room-btn" onClick={openAddForm}>
-          <Plus size={19} /> Add New Room
+        <button
+          className="room-add-btn"
+          onClick={openAddForm}
+          disabled={!selectedPG}
+        >
+          + Add Room
         </button>
       </div>
 
-      <div className="owner-room-stats">
-        <div className="owner-room-stat">
-          <div className="owner-room-stat-icon purple">
-            <BedDouble />
-          </div>
-          <div>
-            <p>Total Rooms</p>
-            <h2>{totalRooms}</h2>
-          </div>
-        </div>
+      {error && <div className="room-alert error">{error}</div>}
+      {success && <div className="room-alert success">{success}</div>}
 
-        <div className="owner-room-stat">
-          <div className="owner-room-stat-icon green">
-            <CheckCircle />
-          </div>
-          <div>
-            <p>Fully Occupied</p>
-            <h2>{occupiedRooms}</h2>
-          </div>
-        </div>
-
-        <div className="owner-room-stat">
-          <div className="owner-room-stat-icon blue">
-            <AlertCircle />
-          </div>
-          <div>
-            <p>Available Rooms</p>
-            <h2>{availableRooms}</h2>
-          </div>
-        </div>
-
-        <div className="owner-room-stat">
-          <div className="owner-room-stat-icon orange">
-            <Users />
-          </div>
-          <div>
-            <p>Total Beds</p>
-            <h2>{totalBeds}</h2>
-          </div>
-        </div>
+      <div className="room-pg-selector">
+        <label>Select PG</label>
+        <select
+          value={selectedPG}
+          onChange={(e) => {
+            setSelectedPG(e.target.value);
+            setSuccess("");
+            setError("");
+          }}
+        >
+          <option value="">Select your PG</option>
+          {pgs.map((pg) => (
+            <option key={pg._id} value={pg._id}>
+              {pg.pgName}
+            </option>
+          ))}
+        </select>
       </div>
 
-      <div className="owner-room-table-card">
-        <div className="owner-room-table-heading">
-          <div>
-            <h2>All Rooms</h2>
-            <p>View and manage your room details.</p>
+      {pgs.length === 0 ? (
+        <div className="rooms-empty">
+          <h3>No PG Found</h3>
+          <p>Please add your PG first in PG Management.</p>
+        </div>
+      ) : (
+        <>
+          <div className="room-stats">
+            <div className="room-stat-card">
+              <span>Total Rooms</span>
+              <strong>{rooms.length}</strong>
+            </div>
+
+            <div className="room-stat-card">
+              <span>Total Beds</span>
+              <strong>{totalBeds}</strong>
+            </div>
+
+            <div className="room-stat-card">
+              <span>Occupied Beds</span>
+              <strong>{occupiedBeds}</strong>
+            </div>
+
+            <div className="room-stat-card">
+              <span>Available Beds</span>
+              <strong>{availableBeds}</strong>
+            </div>
           </div>
 
-          <div className="owner-room-search">
-            <Search size={18} />
-            <input
-              type="text"
-              placeholder="Search room number..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
+          <div className="rooms-table-card">
+            <div className="rooms-table-heading">
+              <h3>Room List</h3>
+              <button onClick={() => loadRooms(selectedPG)}>
+                Refresh
+              </button>
+            </div>
+
+            {loading ? (
+              <div className="rooms-loading">Loading rooms...</div>
+            ) : rooms.length === 0 ? (
+              <div className="rooms-empty">
+                <h3>No Rooms Added Yet</h3>
+                <p>Add your first room to this PG.</p>
+              </div>
+            ) : (
+              <div className="rooms-table-wrapper">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Room No.</th>
+                      <th>Type</th>
+                      <th>Floor</th>
+                      <th>Total Beds</th>
+                      <th>Occupied</th>
+                      <th>Available</th>
+                      <th>Rent / Bed</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    {rooms.map((room) => (
+                      <tr key={room._id}>
+                        <td>{room.roomNumber}</td>
+                        <td>{room.roomType}</td>
+                        <td>{room.floor}</td>
+                        <td>{room.totalBeds}</td>
+                        <td>{room.occupiedBeds}</td>
+                        <td>
+                          {room.totalBeds - room.occupiedBeds}
+                        </td>
+                        <td>₹{room.rentPerBed}</td>
+                        <td>
+                          <div className="room-actions">
+                            <button
+                              className="edit-room-btn"
+                              onClick={() => openEditForm(room)}
+                            >
+                              Edit
+                            </button>
+
+                            <button
+                              className="delete-room-btn"
+                              onClick={() => deleteRoom(room._id)}
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
-        </div>
-
-        <div className="owner-room-table-wrapper">
-          <table className="owner-room-table">
-            <thead>
-              <tr>
-                <th>Room No.</th>
-                <th>Room Type</th>
-                <th>Floor</th>
-                <th>Capacity</th>
-                <th>Occupied</th>
-                <th>Monthly Rent</th>
-                <th>Status</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {loading ? (
-                <tr>
-                  <td colSpan="8" className="owner-no-rooms">
-                    Loading rooms...
-                  </td>
-                </tr>
-              ) : filteredRooms.length > 0 ? (
-                filteredRooms.map((room) => (
-                  <tr key={room.id}>
-                    <td><strong>Room {room.roomNo}</strong></td>
-                    <td>{room.type}</td>
-                    <td>{room.floor}</td>
-                    <td>{room.capacity} Beds</td>
-                    <td>{room.occupied} / {room.capacity}</td>
-                    <td>
-                      <span className="owner-room-rent">
-                        <IndianRupee size={14} />
-                        {Number(room.rent).toLocaleString("en-IN")}
-                      </span>
-                    </td>
-                    <td>
-                      <span
-                        className={`owner-room-status ${
-                          room.occupied >= room.capacity
-                            ? "fully-occupied"
-                            : "room-available"
-                        }`}
-                      >
-                        {room.occupied >= room.capacity
-                          ? "Occupied"
-                          : "Available"}
-                      </span>
-                    </td>
-                    <td>
-                      <div className="owner-room-actions">
-                        <button
-                          className="owner-edit-btn"
-                          onClick={() =>
-                            handleEdit(rooms.find((r) => r._id === room.id))
-                          }
-                          title="Edit Room"
-                        >
-                          <Pencil size={16} />
-                        </button>
-
-                        <button
-                          className="owner-delete-btn"
-                          onClick={() => handleDelete(room.id)}
-                          title="Delete Room"
-                        >
-                          <Trash2 size={16} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan="8" className="owner-no-rooms">
-                    No rooms found.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+        </>
+      )}
 
       {showForm && (
-        <div className="owner-room-modal-overlay">
-          <div className="owner-room-modal">
-            <div className="owner-room-modal-header">
-              <div>
-                <h2>{editId ? "Edit Room" : "Add New Room"}</h2>
-                <p>Enter your room details below.</p>
-              </div>
-
+        <div className="room-modal-overlay">
+          <div className="room-modal">
+            <div className="room-modal-header">
+              <h3>{editingId ? "Edit Room" : "Add New Room"}</h3>
               <button
-                className="owner-modal-close"
+                type="button"
                 onClick={() => setShowForm(false)}
               >
-                <X />
+                ×
               </button>
             </div>
 
             <form onSubmit={handleSubmit}>
-              <div className="owner-room-form-group">
-                <label>Room Number</label>
-                <input
-                  type="text"
-                  name="roomNo"
-                  placeholder="Example: 105"
-                  value={form.roomNo}
-                  onChange={handleChange}
-                  required
-                />
-              </div>
+              <div className="room-form-grid">
+                <div className="room-form-group">
+                  <label>Room Number *</label>
+                  <input
+                    name="roomNumber"
+                    value={form.roomNumber}
+                    onChange={handleChange}
+                    placeholder="e.g. 101"
+                    required
+                  />
+                </div>
 
-              <div className="owner-room-form-group">
-                <label>Room Type</label>
-                <select
-                  name="type"
-                  value={form.type}
-                  onChange={handleChange}
-                >
-                  <option value="Single">Single Sharing</option>
-                  <option value="Double">Double Sharing</option>
-                  <option value="Triple">Triple Sharing</option>
-                  <option value="Sharing">Sharing</option>
-                </select>
-              </div>
+                <div className="room-form-group">
+                  <label>Room Type *</label>
+                  <select
+                    name="roomType"
+                    value={form.roomType}
+                    onChange={handleChange}
+                    required
+                  >
+                    <option value="Single">Single</option>
+                    <option value="Double">Double</option>
+                    <option value="Triple">Triple</option>
+                    <option value="Sharing">Sharing</option>
+                  </select>
+                </div>
 
-              <div className="owner-room-form-group">
-                <label>Floor</label>
-                <input
-                  type="text"
-                  name="floor"
-                  placeholder="Example: Ground"
-                  value={form.floor}
-                  onChange={handleChange}
-                  required
-                />
-              </div>
+                <div className="room-form-group">
+                  <label>Floor *</label>
+                  <input
+                    name="floor"
+                    value={form.floor}
+                    onChange={handleChange}
+                    placeholder="e.g. Ground Floor"
+                    required
+                  />
+                </div>
 
-              <div className="owner-room-form-row">
-                <div className="owner-room-form-group">
-                  <label>Total Beds</label>
+                <div className="room-form-group">
+                  <label>Total Beds *</label>
                   <input
                     type="number"
-                    name="capacity"
+                    name="totalBeds"
+                    value={form.totalBeds}
+                    onChange={handleChange}
                     min="1"
-                    value={form.capacity}
-                    onChange={handleChange}
                     required
                   />
                 </div>
 
-                <div className="owner-room-form-group">
-                  <label>Occupied Beds</label>
+                <div className="room-form-group full-width">
+                  <label>Rent Per Bed (₹) *</label>
                   <input
                     type="number"
-                    name="occupied"
-                    min="0"
-                    max={form.capacity}
-                    value={form.occupied}
+                    name="rentPerBed"
+                    value={form.rentPerBed}
                     onChange={handleChange}
+                    min="0"
+                    placeholder="Monthly rent"
                     required
                   />
                 </div>
               </div>
 
-              <div className="owner-room-form-group">
-                <label>Monthly Rent Per Bed (₹)</label>
-                <input
-                  type="number"
-                  name="rent"
-                  min="1"
-                  placeholder="Enter monthly rent"
-                  value={form.rent}
-                  onChange={handleChange}
-                  required
-                />
-              </div>
-
-              <div className="owner-room-form-buttons">
+              <div className="room-modal-actions">
                 <button
                   type="button"
-                  className="owner-cancel-btn"
+                  className="room-cancel-btn"
                   onClick={() => setShowForm(false)}
                 >
                   Cancel
                 </button>
 
-                <button type="submit" className="owner-save-btn">
-                  {editId ? "Update Room" : "Save Room"}
+                <button
+                  type="submit"
+                  className="room-save-btn"
+                  disabled={saving}
+                >
+                  {saving
+                    ? "Saving..."
+                    : editingId
+                    ? "Update Room"
+                    : "Save Room"}
                 </button>
               </div>
             </form>

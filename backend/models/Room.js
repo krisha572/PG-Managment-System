@@ -2,6 +2,20 @@ import mongoose from "mongoose";
 
 const roomSchema = new mongoose.Schema(
   {
+    owner: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+      index: true,
+    },
+
+    pg: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "PG",
+      required: true,
+      index: true,
+    },
+
     roomNumber: {
       type: String,
       required: true,
@@ -17,6 +31,7 @@ const roomSchema = new mongoose.Schema(
     floor: {
       type: String,
       required: true,
+      trim: true,
     },
 
     totalBeds: {
@@ -45,7 +60,9 @@ const roomSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-roomSchema.index({ roomNumber: 1 }, { unique: true });
+// Same PG mein room number unique hoga.
+// Alag PG mein same room number allowed hai.
+roomSchema.index({ pg: 1, roomNumber: 1 }, { unique: true });
 
 const Room = mongoose.model("Room", roomSchema);
 
