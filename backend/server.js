@@ -12,6 +12,7 @@ import ComplaintsRoutes from "./routes/ComplaintsRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
 import superAdminRoutes from "./routes/superAdminRoutes.js";
 import contactRoutes from "./routes/ContactRoutes.js";
+import pgRoutes from "./routes/pgRoutes.js";
 
 dotenv.config();
 
@@ -30,6 +31,7 @@ app.use(
       if (
         !origin ||
         allowedOrigins.includes(origin) ||
+        origin === "http://localhost:5173" ||
         /^https:\/\/pg-managment-system-[a-z0-9-]+-krishafuletariya-4170s-projects\.vercel\.app$/i.test(origin)
       ) {
         callback(null, true);
@@ -49,6 +51,7 @@ app.use(cookieParser());
 app.use("/api/auth", authRoutes);
 app.use("/api/rooms", roomRoutes);
 app.use("/api/users", userRoutes);
+app.use("/api/pgs", pgRoutes);
 app.use("/api/payments", paymentRoutes);
 app.use("/api/complaints", ComplaintsRoutes);
 app.use("/api/notifications", notificationRoutes);
