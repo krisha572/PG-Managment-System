@@ -5,40 +5,41 @@ const paymentSchema = new mongoose.Schema(
     user: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
-      required: true
+      required: true,
+      index: true,
     },
 
     amount: {
       type: Number,
       required: true,
-      min: 0
+      min: 0,
     },
 
     paymentDate: {
       type: Date,
-      default: Date.now
+      default: Date.now,
     },
 
     paymentMethod: {
       type: String,
       enum: ["Cash", "UPI", "Bank Transfer", "Online"],
-      default: "Cash"
+      default: "Cash",
     },
 
     status: {
       type: String,
       enum: ["Pending", "Paid", "Failed"],
-      default: "Pending"
+      default: "Pending",
     },
 
     description: {
       type: String,
       default: "Rent Payment",
-      trim: true
-    }
+      trim: true,
+    },
   },
   {
-    timestamps: true
+    timestamps: true,
   }
 );
 

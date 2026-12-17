@@ -1,53 +1,106 @@
 import express from "express";
+import mongoose from "mongoose";
+
 import Complaint from "../models/Complaint.js";
 import Notification from "../models/Notification.js";
+import User from "../models/User.js";
+import PG from "../models/PG.js";
+
 import { protect, ownerOnly } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
-// GET ALL COMPLAINTS - OWNER
+// GET ALL COMPLAINTS - OWNER (ONLY OWN PG STUDENTS)
 router.get("/", protect, ownerOnly, async (req, res) => {
   try {
-    const complaints = await Complaint.find()
+    const ownerId = req.user._id;
+
+    const ownerPGs = await PG.find({ owner: ownerId }).select("_id");
+    const pgIds = ownerPGs.map((pg) => pg._id);
+
+    const students = await User.find({
+      role: "User",
+      pg: { $in: pgIds },
+    }).select("_id");
+
+    const studentIds = students.map((student) => student._id);
+
+    const complaints = await Complaint.find({
+      user: { $in: studentIds },
+    })
       .populate({
         path: "user",
-        select: "name email assignedRoom",
+        select: "name email assignedRoom pg",
         populate: {
           path: "assignedRoom",
-          select: "roomNumber",
+          select: "roomNumber roomType",
         },
       })
       .sort({ createdAt: -1 });
 
-    res.status(200).json({ success: true, complaints });
+    res.status(200).json({
+      success: true,
+      complaints,
+    });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
   }
 });
 
 // CREATE COMPLAINT - USER
 router.post("/", protect, async (req, res) => {
   try {
+    if (req.user.role !== "User") {
+      return res.status(403).json({
+        success: false,
+        message: "Only students can submit complaints",
+      });
+    }
+
     const { title, description } = req.body;
 
-    if (!title || !description) {
+    if (!title?.trim() || !description?.trim()) {
       return res.status(400).json({
         success: false,
         message: "Title and description are required",
       });
     }
 
+    const student = await User.findById(req.user._id).select(
+      "name pg role"
+    );
+
+    if (!student || !student.pg) {
+      return res.status(400).json({
+        success: false,
+        message: "Student is not assigned to any PG",
+      });
+    }
+
+    const pg = await PG.findById(student.pg).select("owner");
+
+    if (!pg || !pg.owner) {
+      return res.status(400).json({
+        success: false,
+        message: "PG or PG owner not found",
+      });
+    }
+
     const complaint = await Complaint.create({
-      user: req.user._id,
-      title,
-      description,
+      user: student._id,
+      title: title.trim(),
+      description: description.trim(),
     });
 
-    // AUTOMATIC OWNER NOTIFICATION
+    // Notify the owner of the student's PG
     try {
       await Notification.create({
+        owner: pg.owner,
         title: "New Complaint Received",
-        message: `${req.user.name || "A resident"} has submitted a new complaint: ${title}`,
+        message: `${student.name || "A resident"} has submitted a new complaint: ${title.trim()}`,
         type: "complaint",
       });
     } catch (notificationError) {
@@ -60,7 +113,10 @@ router.post("/", protect, async (req, res) => {
       complaint,
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
   }
 });
 
@@ -71,9 +127,15 @@ router.get("/my", protect, async (req, res) => {
       user: req.user._id,
     }).sort({ createdAt: -1 });
 
-    res.status(200).json({ success: true, complaints });
+    res.status(200).json({
+      success: true,
+      complaints,
+    });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
   }
 });
 
@@ -82,7 +144,18 @@ router.put("/:id", protect, ownerOnly, async (req, res) => {
   try {
     const { status } = req.body;
 
-    const allowedStatuses = ["Pending", "In Progress", "Resolved"];
+    const allowedStatuses = [
+      "Pending",
+      "In Progress",
+      "Resolved",
+    ];
+
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid complaint ID",
+      });
+    }
 
     if (!allowedStatuses.includes(status)) {
       return res.status(400).json({
@@ -91,11 +164,23 @@ router.put("/:id", protect, ownerOnly, async (req, res) => {
       });
     }
 
-    const complaint = await Complaint.findByIdAndUpdate(
-      req.params.id,
-      { status },
-      { new: true, runValidators: true }
-    ).populate("user", "name email assignedRoom");
+    const ownerPGs = await PG.find({
+      owner: req.user._id,
+    }).select("_id");
+
+    const pgIds = ownerPGs.map((pg) => pg._id);
+
+    const students = await User.find({
+      role: "User",
+      pg: { $in: pgIds },
+    }).select("_id");
+
+    const studentIds = students.map((student) => student._id);
+
+    const complaint = await Complaint.findOne({
+      _id: req.params.id,
+      user: { $in: studentIds },
+    });
 
     if (!complaint) {
       return res.status(404).json({
@@ -104,20 +189,58 @@ router.put("/:id", protect, ownerOnly, async (req, res) => {
       });
     }
 
+    complaint.status = status;
+    await complaint.save();
+
+    await complaint.populate({
+      path: "user",
+      select: "name email assignedRoom",
+      populate: {
+        path: "assignedRoom",
+        select: "roomNumber roomType",
+      },
+    });
+
     res.status(200).json({
       success: true,
       message: "Complaint status updated successfully",
       complaint,
     });
   } catch (error) {
-    res.status(400).json({ success: false, message: error.message });
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
   }
 });
 
 // DELETE COMPLAINT - OWNER
 router.delete("/:id", protect, ownerOnly, async (req, res) => {
   try {
-    const complaint = await Complaint.findByIdAndDelete(req.params.id);
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid complaint ID",
+      });
+    }
+
+    const ownerPGs = await PG.find({
+      owner: req.user._id,
+    }).select("_id");
+
+    const pgIds = ownerPGs.map((pg) => pg._id);
+
+    const students = await User.find({
+      role: "User",
+      pg: { $in: pgIds },
+    }).select("_id");
+
+    const studentIds = students.map((student) => student._id);
+
+    const complaint = await Complaint.findOneAndDelete({
+      _id: req.params.id,
+      user: { $in: studentIds },
+    });
 
     if (!complaint) {
       return res.status(404).json({
@@ -131,7 +254,10 @@ router.delete("/:id", protect, ownerOnly, async (req, res) => {
       message: "Complaint deleted successfully",
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
   }
 });
 

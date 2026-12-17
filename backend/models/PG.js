@@ -6,6 +6,7 @@ const pgSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       required: true,
+      index: true,
     },
 
     pgName: {
@@ -52,7 +53,7 @@ const pgSchema = new mongoose.Schema(
 
     genderPreference: {
       type: String,
-      enum: ["Boys", "Girls", "Co-living"],
+      enum: ["Boys", "Girls", "Co-ed"],
       required: true,
     },
 
@@ -75,6 +76,8 @@ const pgSchema = new mongoose.Schema(
     timestamps: true,
   }
 );
+
+pgSchema.index({ owner: 1, createdAt: -1 });
 
 const PG = mongoose.model("PG", pgSchema);
 

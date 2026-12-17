@@ -1,15 +1,17 @@
 import express from "express";
+import mongoose from "mongoose";
+
 import Notification from "../models/Notification.js";
 import { protect, ownerOnly } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
-// GET ALL NOTIFICATIONS - OWNER
+// GET ALL NOTIFICATIONS - LOGGED-IN OWNER
 router.get("/", protect, ownerOnly, async (req, res) => {
   try {
-    const notifications = await Notification.find().sort({
-      createdAt: -1,
-    });
+    const notifications = await Notification.find({
+      owner: req.user._id,
+    }).sort({ createdAt: -1 });
 
     res.status(200).json({
       success: true,
@@ -28,7 +30,7 @@ router.post("/", protect, ownerOnly, async (req, res) => {
   try {
     const { title, message, type } = req.body;
 
-    if (!title || !message) {
+    if (!title?.trim() || !message?.trim()) {
       return res.status(400).json({
         success: false,
         message: "Title and message are required",
@@ -36,8 +38,9 @@ router.post("/", protect, ownerOnly, async (req, res) => {
     }
 
     const notification = await Notification.create({
-      title,
-      message,
+      owner: req.user._id,
+      title: title.trim(),
+      message: message.trim(),
       type: type || "system",
     });
 
@@ -55,11 +58,16 @@ router.post("/", protect, ownerOnly, async (req, res) => {
 });
 
 // MARK ALL NOTIFICATIONS AS READ
-router.put("/mark-all-read", protect, ownerOnly, async (req, res) => {
+const markAllRead = async (req, res) => {
   try {
     await Notification.updateMany(
-      { read: false },
-      { $set: { read: true } }
+      {
+        owner: req.user._id,
+        read: false,
+      },
+      {
+        $set: { read: true },
+      }
     );
 
     res.status(200).json({
@@ -72,14 +80,30 @@ router.put("/mark-all-read", protect, ownerOnly, async (req, res) => {
       message: error.message,
     });
   }
-});
+};
+
+// Support both frontend route names
+router.put("/read-all", protect, ownerOnly, markAllRead);
+router.put("/mark-all-read", protect, ownerOnly, markAllRead);
 
 // MARK SINGLE NOTIFICATION AS READ
 router.put("/:id/read", protect, ownerOnly, async (req, res) => {
   try {
-    const notification = await Notification.findByIdAndUpdate(
-      req.params.id,
-      { read: true },
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid notification ID",
+      });
+    }
+
+    const notification = await Notification.findOneAndUpdate(
+      {
+        _id: req.params.id,
+        owner: req.user._id,
+      },
+      {
+        $set: { read: true },
+      },
       { new: true }
     );
 
@@ -103,12 +127,20 @@ router.put("/:id/read", protect, ownerOnly, async (req, res) => {
   }
 });
 
-// DELETE NOTIFICATION
+// DELETE NOTIFICATION - OWNER
 router.delete("/:id", protect, ownerOnly, async (req, res) => {
   try {
-    const notification = await Notification.findByIdAndDelete(
-      req.params.id
-    );
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid notification ID",
+      });
+    }
+
+    const notification = await Notification.findOneAndDelete({
+      _id: req.params.id,
+      owner: req.user._id,
+    });
 
     if (!notification) {
       return res.status(404).json({

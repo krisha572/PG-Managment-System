@@ -37,12 +37,12 @@ const userSchema = new mongoose.Schema(
     // ACCOUNT ROLE
     role: {
       type: String,
-      enum: ["SuperAdmin", "Owner", "User"],
+      enum: ["Owner", "User"],
       default: "User",
       required: true,
     },
 
-    // OWNER PROFILE DETAILS
+    // OWNER PROFILE
     pgName: {
       type: String,
       default: "StayEase PG",
@@ -50,7 +50,6 @@ const userSchema = new mongoose.Schema(
     },
 
     // STUDENT PG ASSOCIATION
-    // Set when Owner approves the student's admission.
     pg: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "PG",
@@ -76,32 +75,6 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
-
-    // FORGOT PASSWORD OTP FIELDS
-    resetOtpHash: {
-      type: String,
-      default: null,
-    },
-
-    resetOtpExpires: {
-      type: Date,
-      default: null,
-    },
-
-    resetOtpAttempts: {
-      type: Number,
-      default: 0,
-    },
-
-    resetOtpBlockedUntil: {
-      type: Date,
-      default: null,
-    },
-
-    resetOtpVerifiedUntil: {
-      type: Date,
-      default: null,
-    },
   },
   {
     timestamps: true,
@@ -112,7 +85,6 @@ const userSchema = new mongoose.Schema(
 userSchema.index({ pg: 1, role: 1 });
 userSchema.index({ assignedRoom: 1 });
 
-// MODEL
 const User = mongoose.model("User", userSchema);
 
 export default User;

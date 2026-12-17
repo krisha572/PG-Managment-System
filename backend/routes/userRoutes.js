@@ -3,7 +3,6 @@ import bcrypt from "bcryptjs";
 import mongoose from "mongoose";
 
 import User from "../models/User.js";
-import Room from "../models/Room.js";
 import PG from "../models/PG.js";
 import { protect, ownerOnly } from "../middleware/authMiddleware.js";
 
@@ -12,16 +11,6 @@ const router = express.Router();
 const getUserId = (req) => req.user._id || req.user.id;
 
 const isValidId = (id) => mongoose.Types.ObjectId.isValid(id);
-
-// Verify that the selected PG belongs to the logged-in Owner.
-const verifyOwnerPG = async (pgId, ownerId) => {
-  if (!pgId || !isValidId(pgId)) return null;
-
-  return PG.findOne({
-    _id: pgId,
-    owner: ownerId,
-  });
-};
 
 // ==========================================
 // OWNER PROFILE - GET
@@ -41,6 +30,7 @@ router.get("/profile", protect, ownerOnly, async (req, res) => {
 
     return res.status(200).json({
       success: true,
+      owner: user,
       profile: user,
     });
   } catch (error) {
@@ -107,6 +97,7 @@ router.put("/profile", protect, ownerOnly, async (req, res) => {
     return res.status(200).json({
       success: true,
       message: "Owner profile updated successfully",
+      owner: user,
       profile: user,
     });
   } catch (error) {
@@ -331,53 +322,53 @@ router.get("/my-room", protect, async (req, res) => {
 });
 
 // ==========================================
-// OWNER - GET STUDENTS OF SELECTED PG
-// GET /api/users?pgId=PG_ID
+// OWNER - GET ALL STUDENTS
+// GET /api/users
+// Owner can see students from all their PGs
 // ==========================================
 
 router.get("/", protect, ownerOnly, async (req, res) => {
   try {
-    const { pgId } = req.query;
     const ownerId = getUserId(req);
 
-    if (!pgId || !isValidId(pgId)) {
-      return res.status(400).json({
-        success: false,
-        message: "A valid PG ID is required",
-      });
-    }
+    // Find all PGs belonging to this Owner
+    const ownerPGs = await PG.find({
+      owner: ownerId,
+    }).select("_id pgName");
 
-    const pg = await verifyOwnerPG(pgId, ownerId);
+    const pgIds = ownerPGs.map((pg) => pg._id);
 
-    if (!pg) {
-      return res.status(403).json({
-        success: false,
-        message: "You do not have access to this PG",
+    if (pgIds.length === 0) {
+      return res.status(200).json({
+        success: true,
+        count: 0,
+        users: [],
       });
     }
 
     const users = await User.find({
       role: "User",
-      pg: pg._id,
+      pg: { $in: pgIds },
     })
       .select("-password")
       .populate({
         path: "assignedRoom",
-        match: { pg: pg._id, owner: ownerId },
+        match: {
+          pg: { $in: pgIds },
+          owner: ownerId,
+        },
         select: "roomNumber roomType floor totalBeds occupiedBeds rentPerBed",
       })
+      .populate("pg", "pgName")
       .sort({ createdAt: -1 });
 
     return res.status(200).json({
       success: true,
-      pg: {
-        _id: pg._id,
-        pgName: pg.pgName,
-      },
+      count: users.length,
       users,
     });
   } catch (error) {
-    console.error("GET PG STUDENTS ERROR:", error);
+    console.error("GET OWNER STUDENTS ERROR:", error);
 
     return res.status(500).json({
       success: false,
@@ -387,29 +378,19 @@ router.get("/", protect, ownerOnly, async (req, res) => {
 });
 
 // ==========================================
-// OWNER - UPDATE STUDENT BASIC DETAILS
-// PUT /api/users/:id?pgId=PG_ID
+// OWNER - UPDATE STUDENT
+// PUT /api/users/:id
 // ==========================================
 
 router.put("/:id", protect, ownerOnly, async (req, res) => {
   try {
-    const { pgId } = req.query;
     const ownerId = getUserId(req);
     const { name, phone } = req.body;
 
-    if (!isValidId(req.params.id) || !pgId || !isValidId(pgId)) {
+    if (!isValidId(req.params.id)) {
       return res.status(400).json({
         success: false,
-        message: "Valid student ID and PG ID are required",
-      });
-    }
-
-    const pg = await verifyOwnerPG(pgId, ownerId);
-
-    if (!pg) {
-      return res.status(403).json({
-        success: false,
-        message: "You do not have access to this PG",
+        message: "Valid student ID is required",
       });
     }
 
@@ -420,16 +401,23 @@ router.put("/:id", protect, ownerOnly, async (req, res) => {
       });
     }
 
+    // Find all PGs owned by the logged-in Owner
+    const ownerPGs = await PG.find({
+      owner: ownerId,
+    }).select("_id");
+
+    const pgIds = ownerPGs.map((pg) => pg._id);
+
     const student = await User.findOne({
       _id: req.params.id,
       role: "User",
-      pg: pg._id,
+      pg: { $in: pgIds },
     });
 
     if (!student) {
       return res.status(404).json({
         success: false,
-        message: "Student not found in this PG",
+        message: "Student not found in your PGs",
       });
     }
 
@@ -440,11 +428,8 @@ router.put("/:id", protect, ownerOnly, async (req, res) => {
 
     const updatedStudent = await User.findById(student._id)
       .select("-password")
-      .populate({
-        path: "assignedRoom",
-        match: { pg: pg._id, owner: ownerId },
-        select: "roomNumber roomType floor totalBeds occupiedBeds rentPerBed",
-      });
+      .populate("assignedRoom")
+      .populate("pg", "pgName");
 
     return res.status(200).json({
       success: true,
@@ -452,7 +437,7 @@ router.put("/:id", protect, ownerOnly, async (req, res) => {
       user: updatedStudent,
     });
   } catch (error) {
-    console.error("UPDATE PG STUDENT ERROR:", error);
+    console.error("UPDATE OWNER STUDENT ERROR:", error);
 
     return res.status(500).json({
       success: false,

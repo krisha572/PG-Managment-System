@@ -1,17 +1,20 @@
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
+  RefreshCw,
   Users,
   BedDouble,
   Wallet,
   MessageSquare,
-  RefreshCw,
-  TrendingUp,
   Download,
+  TrendingUp,
+  CheckCircle,
+  Clock,
+  AlertCircle,
 } from "lucide-react";
-import API from "../api";
+import API from "../api/axios";
 import "./OwnerReports.css";
 
-function OwnerReports() {
+const OwnerReports = () => {
   const [rooms, setRooms] = useState([]);
   const [users, setUsers] = useState([]);
   const [payments, setPayments] = useState([]);
@@ -19,7 +22,7 @@ function OwnerReports() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // FETCH DATABASE DATA
+  // FETCH ALL REPORT DATA
   const fetchReports = async () => {
     try {
       setLoading(true);
@@ -33,15 +36,28 @@ function OwnerReports() {
           API.get("/complaints"),
         ]);
 
-      setRooms(roomRes.data.rooms || []);
-      setUsers(userRes.data.users || []);
-      setPayments(paymentRes.data.payments || []);
-      setComplaints(complaintRes.data.complaints || []);
+      const getArray = (response, key) => {
+        if (Array.isArray(response.data)) {
+          return response.data;
+        }
+
+        return response.data?.[key] || [];
+      };
+
+      setRooms(getArray(roomRes, "rooms"));
+
+      const userData = getArray(userRes, "users");
+      setUsers(
+        userData.filter((user) => user.role === "User")
+      );
+
+      setPayments(getArray(paymentRes, "payments"));
+      setComplaints(getArray(complaintRes, "complaints"));
     } catch (err) {
-      console.error("Reports error:", err);
+      console.error("REPORT FETCH ERROR:", err);
       setError(
         err.response?.data?.message ||
-        "Reports load nahi ho paayi. Please try again."
+          "Unable to load reports. Please try again."
       );
     } finally {
       setLoading(false);
@@ -67,24 +83,33 @@ function OwnerReports() {
 
   const availableBeds = Math.max(0, totalBeds - occupiedBeds);
 
-  const occupancyRate = totalBeds
-    ? Math.round((occupiedBeds / totalBeds) * 100)
-    : 0;
+  const occupancyRate =
+    totalBeds > 0
+      ? Math.round((occupiedBeds / totalBeds) * 100)
+      : 0;
 
-  // USER CALCULATIONS
-  const totalUsers = users.length;
+  // STUDENT CALCULATIONS
+  const totalStudents = users.length;
 
-  const activeUsers = users.filter(
+  const activeStudents = users.filter(
     (user) => user.isActive !== false
   ).length;
 
+  const inactiveStudents = totalStudents - activeStudents;
+
   // PAYMENT CALCULATIONS
+  const totalPayments = payments.length;
+
   const paidPayments = payments.filter(
     (payment) => payment.status === "Paid"
   );
 
   const pendingPayments = payments.filter(
     (payment) => payment.status === "Pending"
+  );
+
+  const failedPayments = payments.filter(
+    (payment) => payment.status === "Failed"
   );
 
   const totalCollected = paidPayments.reduce(
@@ -102,7 +127,7 @@ function OwnerReports() {
     (item) => item.status === "Pending"
   ).length;
 
-  const inProgressComplaints = complaints.filter(
+  const progressComplaints = complaints.filter(
     (item) => item.status === "In Progress"
   ).length;
 
@@ -110,47 +135,60 @@ function OwnerReports() {
     (item) => item.status === "Resolved"
   ).length;
 
-  // CSV EXPORT
+  // DOWNLOAD REPORT
   const downloadReport = () => {
-    const rows = [
-      ["PG MANAGEMENT REPORT"],
-      ["Generated On", new Date().toLocaleString()],
+    const reportRows = [
+      ["STAYEASE PG - OWNER REPORT"],
+      ["Generated On", new Date().toLocaleString("en-IN")],
       [],
-      ["REPORT", "VALUE"],
+      ["ROOM REPORT"],
       ["Total Rooms", totalRooms],
       ["Total Beds", totalBeds],
       ["Occupied Beds", occupiedBeds],
       ["Available Beds", availableBeds],
       ["Occupancy Rate", `${occupancyRate}%`],
-      ["Total Users", totalUsers],
-      ["Active Users", activeUsers],
+      [],
+      ["STUDENT REPORT"],
+      ["Total Students", totalStudents],
+      ["Active Students", activeStudents],
+      ["Inactive Students", inactiveStudents],
+      [],
+      ["PAYMENT REPORT"],
+      ["Total Payments", totalPayments],
+      ["Paid Transactions", paidPayments.length],
+      ["Pending Transactions", pendingPayments.length],
+      ["Failed Transactions", failedPayments.length],
       ["Total Collected", totalCollected],
-      ["Pending Payments", totalPending],
+      ["Pending Amount", totalPending],
+      [],
+      ["COMPLAINT REPORT"],
       ["Total Complaints", complaints.length],
       ["Pending Complaints", pendingComplaints],
-      ["In Progress Complaints", inProgressComplaints],
+      ["In Progress Complaints", progressComplaints],
       ["Resolved Complaints", resolvedComplaints],
     ];
 
-    const csv = rows
+    const csvContent = reportRows
       .map((row) =>
         row
-          .map((value) =>
-            `"${String(value ?? "").replace(/"/g, '""')}"`
-          )
+          .map((cell) => {
+            const value = String(cell ?? "").replace(/"/g, '""');
+            return `"${value}"`;
+          })
           .join(",")
       )
       .join("\n");
 
-    const blob = new Blob(["\uFEFF" + csv], {
-      type: "text/csv;charset=utf-8;",
-    });
+    const blob = new Blob(
+      ["\uFEFF" + csvContent],
+      { type: "text/csv;charset=utf-8;" }
+    );
 
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
 
     link.href = url;
-    link.download = "PG-Management-Report.csv";
+    link.download = "StayEase-PG-Owner-Report.csv";
     link.click();
 
     URL.revokeObjectURL(url);
@@ -158,40 +196,30 @@ function OwnerReports() {
 
   if (loading) {
     return (
-      <div className="owner-reports-page">
-        <p>Loading reports from database...</p>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="owner-reports-page">
-        <h2>Reports</h2>
-        <p>{error}</p>
-        <button onClick={fetchReports}>
-          Try Again
-        </button>
+      <div className="owner-reports-loading">
+        <RefreshCw size={22} />
+        <p>Loading reports...</p>
       </div>
     );
   }
 
   return (
-    <div className="owner-reports-page">
+    <div className="owner-reports">
 
       {/* HEADER */}
       <div className="reports-header">
         <div>
           <h2>Reports & Analytics</h2>
-          <p>Complete overview of your PG management system</p>
+          <p>Overview of your PG management activities.</p>
         </div>
 
-        <div className="reports-actions">
+        <div className="reports-header-actions">
           <button
             className="reports-refresh-btn"
             onClick={fetchReports}
+            disabled={loading}
           >
-            <RefreshCw size={17} />
+            <RefreshCw size={16} />
             Refresh
           </button>
 
@@ -199,204 +227,234 @@ function OwnerReports() {
             className="reports-download-btn"
             onClick={downloadReport}
           >
-            <Download size={17} />
+            <Download size={16} />
             Download Report
           </button>
         </div>
       </div>
 
-      {/* MAIN STATS */}
-      <div className="reports-stats-grid">
+      {error && (
+        <div className="reports-error">
+          {error}
+        </div>
+      )}
 
-        <div className="report-stat-card">
-          <div className="report-stat-icon purple">
-            <BedDouble size={23} />
+      {/* MAIN SUMMARY */}
+      <div className="reports-summary">
+
+        <div className="reports-summary-card">
+          <div className="reports-icon purple">
+            <BedDouble />
           </div>
           <div>
-            <p>Total Rooms</p>
+            <span>Total Rooms</span>
             <h3>{totalRooms}</h3>
             <small>{totalBeds} total beds</small>
           </div>
         </div>
 
-        <div className="report-stat-card">
-          <div className="report-stat-icon blue">
-            <Users size={23} />
+        <div className="reports-summary-card">
+          <div className="reports-icon blue">
+            <Users />
           </div>
           <div>
-            <p>Total Users</p>
-            <h3>{totalUsers}</h3>
-            <small>{activeUsers} active users</small>
+            <span>Total Students</span>
+            <h3>{totalStudents}</h3>
+            <small>{activeStudents} active students</small>
           </div>
         </div>
 
-        <div className="report-stat-card">
-          <div className="report-stat-icon green">
-            <Wallet size={23} />
+        <div className="reports-summary-card">
+          <div className="reports-icon green">
+            <Wallet />
           </div>
           <div>
-            <p>Total Collection</p>
+            <span>Total Collected</span>
             <h3>₹{totalCollected.toLocaleString("en-IN")}</h3>
-            <small>Paid payments</small>
+            <small>{paidPayments.length} paid transactions</small>
           </div>
         </div>
 
-        <div className="report-stat-card">
-          <div className="report-stat-icon orange">
-            <MessageSquare size={23} />
+        <div className="reports-summary-card">
+          <div className="reports-icon orange">
+            <MessageSquare />
           </div>
           <div>
-            <p>Total Complaints</p>
+            <span>Total Complaints</span>
             <h3>{complaints.length}</h3>
-            <small>{pendingComplaints} pending</small>
+            <small>{resolvedComplaints} resolved</small>
           </div>
         </div>
 
       </div>
 
       {/* ROOM REPORT */}
-      <div className="report-section">
-        <div className="report-section-header">
+      <div className="reports-section">
+
+        <div className="reports-section-heading">
           <h3>
-            <BedDouble size={20} />
-            Room Occupancy Report
+            <BedDouble size={19} />
+            Room & Occupancy Report
           </h3>
         </div>
 
-        <div className="occupancy-content">
-          <div className="occupancy-circle">
-            <h2>{occupancyRate}%</h2>
-            <span>Occupied</span>
-          </div>
+        <div className="reports-occupancy-card">
 
-          <div className="occupancy-details">
+          <div className="reports-occupancy-info">
             <div>
-              <span>Occupied Beds</span>
-              <strong>{occupiedBeds}</strong>
+              <span>Occupancy Rate</span>
+              <h2>{occupancyRate}%</h2>
             </div>
 
-            <div>
-              <span>Available Beds</span>
-              <strong>{availableBeds}</strong>
-            </div>
-
-            <div>
-              <span>Total Beds</span>
-              <strong>{totalBeds}</strong>
+            <div className="reports-occupancy-legend">
+              <p>
+                <span className="legend-dot occupied"></span>
+                Occupied: {occupiedBeds}
+              </p>
+              <p>
+                <span className="legend-dot available"></span>
+                Available: {availableBeds}
+              </p>
             </div>
           </div>
+
+          <div className="reports-progress-track">
+            <div
+              className="reports-progress-fill"
+              style={{ width: `${occupancyRate}%` }}
+            ></div>
+          </div>
+
+          <div className="reports-room-bottom">
+            <span>Total Rooms: {totalRooms}</span>
+            <span>Total Beds: {totalBeds}</span>
+          </div>
+
+        </div>
+      </div>
+
+      {/* STUDENT REPORT */}
+      <div className="reports-section">
+
+        <div className="reports-section-heading">
+          <h3>
+            <Users size={19} />
+            Student Report
+          </h3>
+        </div>
+
+        <div className="reports-detail-grid">
+
+          <div className="reports-detail-card">
+            <span>Total Students</span>
+            <h3>{totalStudents}</h3>
+            <p>Registered student accounts</p>
+          </div>
+
+          <div className="reports-detail-card">
+            <span>Active Students</span>
+            <h3 className="green-text">{activeStudents}</h3>
+            <p>Currently active accounts</p>
+          </div>
+
+          <div className="reports-detail-card">
+            <span>Inactive Students</span>
+            <h3 className="orange-text">{inactiveStudents}</h3>
+            <p>Currently inactive accounts</p>
+          </div>
+
         </div>
       </div>
 
       {/* PAYMENT REPORT */}
-      <div className="report-section">
-        <div className="report-section-header">
+      <div className="reports-section">
+
+        <div className="reports-section-heading">
           <h3>
-            <Wallet size={20} />
+            <Wallet size={19} />
             Payment Report
           </h3>
         </div>
 
-        <div className="report-details-grid">
-          <div className="report-detail-box">
+        <div className="reports-detail-grid">
+
+          <div className="reports-detail-card">
             <span>Total Collected</span>
             <h3 className="green-text">
               ₹{totalCollected.toLocaleString("en-IN")}
             </h3>
-            <small>{paidPayments.length} paid payments</small>
+            <p>{paidPayments.length} successful payments</p>
           </div>
 
-          <div className="report-detail-box">
+          <div className="reports-detail-card">
             <span>Pending Amount</span>
             <h3 className="orange-text">
               ₹{totalPending.toLocaleString("en-IN")}
             </h3>
-            <small>{pendingPayments.length} pending payments</small>
+            <p>{pendingPayments.length} pending payments</p>
           </div>
+
+          <div className="reports-detail-card">
+            <span>Failed Payments</span>
+            <h3 className="red-text">{failedPayments.length}</h3>
+            <p>Failed transactions</p>
+          </div>
+
         </div>
       </div>
 
       {/* COMPLAINT REPORT */}
-      <div className="report-section">
-        <div className="report-section-header">
+      <div className="reports-section">
+
+        <div className="reports-section-heading">
           <h3>
-            <MessageSquare size={20} />
+            <MessageSquare size={19} />
             Complaint Report
           </h3>
         </div>
 
-        <div className="report-details-grid">
-          <div className="report-detail-box">
-            <span>Pending</span>
+        <div className="reports-detail-grid">
+
+          <div className="reports-detail-card">
+            <span>Pending Complaints</span>
             <h3 className="orange-text">{pendingComplaints}</h3>
+            <p>
+              <Clock size={14} />
+              Awaiting action
+            </p>
           </div>
 
-          <div className="report-detail-box">
+          <div className="reports-detail-card">
             <span>In Progress</span>
-            <h3 className="blue-text">{inProgressComplaints}</h3>
+            <h3 className="blue-text">{progressComplaints}</h3>
+            <p>
+              <TrendingUp size={14} />
+              Currently being handled
+            </p>
           </div>
 
-          <div className="report-detail-box">
-            <span>Resolved</span>
+          <div className="reports-detail-card">
+            <span>Resolved Complaints</span>
             <h3 className="green-text">{resolvedComplaints}</h3>
+            <p>
+              <CheckCircle size={14} />
+              Successfully resolved
+            </p>
           </div>
+
         </div>
       </div>
 
-      {/* ROOM-WISE TABLE */}
-      <div className="report-section">
-        <div className="report-section-header">
-          <h3>
-            <TrendingUp size={20} />
-            Room-wise Report
-          </h3>
-        </div>
-
-        <div className="reports-table-wrapper">
-          <table className="reports-table">
-            <thead>
-              <tr>
-                <th>Room Number</th>
-                <th>Room Type</th>
-                <th>Total Beds</th>
-                <th>Occupied</th>
-                <th>Available</th>
-                <th>Rent / Bed</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {rooms.length === 0 ? (
-                <tr>
-                  <td colSpan="6">No room data available</td>
-                </tr>
-              ) : (
-                rooms.map((room) => (
-                  <tr key={room._id}>
-                    <td>{room.roomNumber}</td>
-                    <td>{room.roomType}</td>
-                    <td>{room.totalBeds}</td>
-                    <td>{room.occupiedBeds}</td>
-                    <td>
-                      {Math.max(
-                        0,
-                        Number(room.totalBeds || 0) -
-                        Number(room.occupiedBeds || 0)
-                      )}
-                    </td>
-                    <td>
-                      ₹{Number(room.rentPerBed || 0).toLocaleString("en-IN")}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+      {/* REPORT FOOTER */}
+      <div className="reports-footer">
+        <AlertCircle size={16} />
+        <span>
+          Reports are calculated from the records currently returned by your database APIs.
+        </span>
       </div>
 
     </div>
   );
-}
+};
 
 export default OwnerReports;
