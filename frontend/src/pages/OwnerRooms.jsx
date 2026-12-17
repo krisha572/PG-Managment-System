@@ -1,15 +1,18 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import API from "../api";
 import "./OwnerRooms.css";
 
-function OwnerRooms() {
+function OwnerRooms({ selectedPG: dashboardPG = "", onPGChange }) {
   const [pgs, setPgs] = useState([]);
-  const [selectedPG, setSelectedPG] = useState("");
+  const [selectedPG, setSelectedPG] = useState(dashboardPG);
   const [rooms, setRooms] = useState([]);
+
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
 
@@ -23,61 +26,119 @@ function OwnerRooms() {
 
   const [form, setForm] = useState(initialForm);
 
-  useEffect(() => {
-    loadPGs();
-  }, []);
-
-  useEffect(() => {
-    if (selectedPG) {
-      loadRooms(selectedPG);
-    } else {
-      setRooms([]);
-    }
-  }, [selectedPG]);
-
-  const loadPGs = async () => {
+  // LOAD OWNER PGs
+  const loadPGs = useCallback(async () => {
     try {
-      setLoading(true);
       const res = await API.get("/pgs/my-pgs");
+
       const data = Array.isArray(res.data)
         ? res.data
         : res.data.pgs || [];
 
       setPgs(data);
 
-      if (data.length > 0) {
-        setSelectedPG(data[0]._id);
+      const validDashboardPG = data.some(
+        (pg) => pg._id === dashboardPG
+      );
+
+      const nextPG = validDashboardPG
+        ? dashboardPG
+        : data.length > 0
+        ? data[0]._id
+        : "";
+
+      setSelectedPG(nextPG);
+
+      if (nextPG !== dashboardPG && onPGChange) {
+        onPGChange(nextPG);
       }
     } catch (err) {
-      setError(err.response?.data?.message || "Failed to load PGs.");
-    } finally {
-      setLoading(false);
+      setError(
+        err.response?.data?.message ||
+          "Failed to load PGs."
+      );
     }
-  };
+  }, [dashboardPG, onPGChange]);
 
-  const loadRooms = async (pgId) => {
+  useEffect(() => {
+    loadPGs();
+  }, [loadPGs]);
+
+  // SYNC DASHBOARD PG SELECTION
+  useEffect(() => {
+    if (
+      dashboardPG &&
+      pgs.some((pg) => pg._id === dashboardPG)
+    ) {
+      setSelectedPG(dashboardPG);
+    }
+  }, [dashboardPG, pgs]);
+
+  // LOAD SELECTED PG ROOMS
+  const loadRooms = useCallback(async (pgId) => {
+    if (!pgId) {
+      setRooms([]);
+      setLoading(false);
+      return;
+    }
+
     try {
       setLoading(true);
       setError("");
 
-      const res = await API.get(`/rooms?pgId=${pgId}`);
-      setRooms(res.data.rooms || []);
+      const res = await API.get(
+        `/rooms?pgId=${encodeURIComponent(pgId)}`
+      );
+
+      const data = Array.isArray(res.data)
+        ? res.data
+        : res.data.rooms || [];
+
+      setRooms(data);
     } catch (err) {
-      setError(err.response?.data?.message || "Failed to load rooms.");
+      setError(
+        err.response?.data?.message ||
+          "Failed to load rooms."
+      );
+
       setRooms([]);
     } finally {
       setLoading(false);
     }
+  }, []);
+
+  useEffect(() => {
+    loadRooms(selectedPG);
+  }, [selectedPG, loadRooms]);
+
+  // CHANGE SELECTED PG
+  const handlePGChange = (pgId) => {
+    setSelectedPG(pgId);
+
+    if (onPGChange) {
+      onPGChange(pgId);
+    }
+
+    setError("");
+    setSuccess("");
+    setShowForm(false);
   };
 
+  // FORM CHANGE
   const handleChange = (e) => {
-    setForm({
-      ...form,
+    setForm((previous) => ({
+      ...previous,
       [e.target.name]: e.target.value,
-    });
+    }));
   };
 
+  // ADD ROOM
   const openAddForm = () => {
+    if (!selectedPG) {
+      setError("Please select a PG first.");
+      return;
+    }
+
     setEditingId(null);
     setForm(initialForm);
     setError("");
@@ -85,25 +146,42 @@ function OwnerRooms() {
     setShowForm(true);
   };
 
+  // EDIT ROOM
   const openEditForm = (room) => {
     setEditingId(room._id);
+
     setForm({
-      roomNumber: room.roomNumber,
-      roomType: room.roomType,
-      floor: room.floor,
-      totalBeds: room.totalBeds,
-      rentPerBed: room.rentPerBed,
+      roomNumber: room.roomNumber || "",
+      roomType: room.roomType || "Single",
+      floor: room.floor || "",
+      totalBeds: room.totalBeds || 1,
+      rentPerBed: room.rentPerBed ?? "",
     });
+
     setError("");
     setSuccess("");
     setShowForm(true);
   };
 
+  // SAVE ROOM
   const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (!selectedPG) {
       setError("Please select a PG.");
+      return;
+    }
+
+    const totalBedsValue = Number(form.totalBeds);
+    const rentValue = Number(form.rentPerBed);
+
+    if (
+      !Number.isInteger(totalBedsValue) ||
+      totalBedsValue < 1 ||
+      !Number.isFinite(rentValue) ||
+      rentValue < 0
+    ) {
+      setError("Please enter valid bed and rent details.");
       return;
     }
 
@@ -113,10 +191,12 @@ function OwnerRooms() {
       setSuccess("");
 
       const payload = {
-        ...form,
+        roomNumber: form.roomNumber.trim(),
+        roomType: form.roomType,
+        floor: form.floor.trim(),
+        totalBeds: totalBedsValue,
+        rentPerBed: rentValue,
         pgId: selectedPG,
-        totalBeds: Number(form.totalBeds),
-        rentPerBed: Number(form.rentPerBed),
       };
 
       if (editingId) {
@@ -133,12 +213,16 @@ function OwnerRooms() {
 
       await loadRooms(selectedPG);
     } catch (err) {
-      setError(err.response?.data?.message || "Unable to save room.");
+      setError(
+        err.response?.data?.message ||
+          "Unable to save room."
+      );
     } finally {
       setSaving(false);
     }
   };
 
+  // DELETE ROOM
   const deleteRoom = async (roomId) => {
     const confirmDelete = window.confirm(
       "Are you sure you want to delete this room?"
@@ -150,15 +234,22 @@ function OwnerRooms() {
       setError("");
       setSuccess("");
 
-      await API.delete(`/rooms/${roomId}?pgId=${selectedPG}`);
+      await API.delete(
+        `/rooms/${roomId}?pgId=${encodeURIComponent(selectedPG)}`
+      );
 
       setSuccess("Room deleted successfully.");
+
       await loadRooms(selectedPG);
     } catch (err) {
-      setError(err.response?.data?.message || "Unable to delete room.");
+      setError(
+        err.response?.data?.message ||
+          "Unable to delete room."
+      );
     }
   };
 
+  // STATISTICS
   const totalBeds = rooms.reduce(
     (sum, room) => sum + Number(room.totalBeds || 0),
     0
@@ -169,18 +260,23 @@ function OwnerRooms() {
     0
   );
 
-  const availableBeds = totalBeds - occupiedBeds;
+  const availableBeds = Math.max(
+    0,
+    totalBeds - occupiedBeds
+  );
 
-  if (loading && pgs.length === 0) {
-    return <div className="rooms-loading">Loading PG information...</div>;
-  }
+  const selectedPGDetails = pgs.find(
+    (pg) => pg._id === selectedPG
+  );
 
   return (
     <div className="owner-rooms">
       <div className="rooms-header">
         <div>
           <h2>Rooms & Beds</h2>
-          <p>Manage rooms and bed availability for each PG.</p>
+          <p>
+            Manage rooms and bed availability for each PG.
+          </p>
         </div>
 
         <button
@@ -192,20 +288,23 @@ function OwnerRooms() {
         </button>
       </div>
 
-      {error && <div className="room-alert error">{error}</div>}
-      {success && <div className="room-alert success">{success}</div>}
+      {error && (
+        <div className="room-alert error">{error}</div>
+      )}
+
+      {success && (
+        <div className="room-alert success">{success}</div>
+      )}
 
       <div className="room-pg-selector">
         <label>Select PG</label>
+
         <select
           value={selectedPG}
-          onChange={(e) => {
-            setSelectedPG(e.target.value);
-            setSuccess("");
-            setError("");
-          }}
+          onChange={(e) => handlePGChange(e.target.value)}
         >
           <option value="">Select your PG</option>
+
           {pgs.map((pg) => (
             <option key={pg._id} value={pg._id}>
               {pg.pgName}
@@ -221,6 +320,17 @@ function OwnerRooms() {
         </div>
       ) : (
         <>
+          {selectedPGDetails && (
+            <div className="rooms-table-card">
+              <h3>{selectedPGDetails.pgName}</h3>
+              <p>
+                {selectedPGDetails.address},{" "}
+                {selectedPGDetails.city},{" "}
+                {selectedPGDetails.state}
+              </p>
+            </div>
+          )}
+
           <div className="room-stats">
             <div className="room-stat-card">
               <span>Total Rooms</span>
@@ -246,13 +356,19 @@ function OwnerRooms() {
           <div className="rooms-table-card">
             <div className="rooms-table-heading">
               <h3>Room List</h3>
-              <button onClick={() => loadRooms(selectedPG)}>
+
+              <button
+                onClick={() => loadRooms(selectedPG)}
+                disabled={loading}
+              >
                 Refresh
               </button>
             </div>
 
             {loading ? (
-              <div className="rooms-loading">Loading rooms...</div>
+              <div className="rooms-loading">
+                Loading rooms...
+              </div>
             ) : rooms.length === 0 ? (
               <div className="rooms-empty">
                 <h3>No Rooms Added Yet</h3>
@@ -281,11 +397,21 @@ function OwnerRooms() {
                         <td>{room.roomType}</td>
                         <td>{room.floor}</td>
                         <td>{room.totalBeds}</td>
-                        <td>{room.occupiedBeds}</td>
+                        <td>{room.occupiedBeds || 0}</td>
                         <td>
-                          {room.totalBeds - room.occupiedBeds}
+                          {Math.max(
+                            0,
+                            Number(room.totalBeds || 0) -
+                              Number(room.occupiedBeds || 0)
+                          )}
                         </td>
-                        <td>₹{room.rentPerBed}</td>
+                        <td>
+                          ₹
+                          {Number(
+                            room.rentPerBed || 0
+                          ).toLocaleString("en-IN")}
+                        </td>
+
                         <td>
                           <div className="room-actions">
                             <button
@@ -317,7 +443,10 @@ function OwnerRooms() {
         <div className="room-modal-overlay">
           <div className="room-modal">
             <div className="room-modal-header">
-              <h3>{editingId ? "Edit Room" : "Add New Room"}</h3>
+              <h3>
+                {editingId ? "Edit Room" : "Add New Room"}
+              </h3>
+
               <button
                 type="button"
                 onClick={() => setShowForm(false)}
@@ -373,6 +502,7 @@ function OwnerRooms() {
                     value={form.totalBeds}
                     onChange={handleChange}
                     min="1"
+                    step="1"
                     required
                   />
                 </div>
@@ -385,8 +515,8 @@ function OwnerRooms() {
                     value={form.rentPerBed}
                     onChange={handleChange}
                     min="0"
-                    placeholder="Monthly rent"
                     required
+                    placeholder="Monthly rent"
                   />
                 </div>
               </div>

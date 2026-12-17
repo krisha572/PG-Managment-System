@@ -1,78 +1,89 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Users,
-  UserPlus,
   Search,
   Pencil,
-  Trash2,
   X,
   Phone,
   Mail,
+  RefreshCw,
 } from "lucide-react";
 import API from "../api";
 import "./OwnerUsers.css";
 
-function OwnerUsers() {
+function OwnerUsers({ selectedPG = "" }) {
   const [users, setUsers] = useState([]);
-  const [rooms, setRooms] = useState([]);
-
-  const emptyForm = {
-    name: "",
-    email: "",
-    phone: "",
-    password: "",
-    room: "",
-  };
-
-  const [form, setForm] = useState(emptyForm);
   const [search, setSearch] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [editId, setEditId] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  const fetchData = async () => {
+  const emptyForm = {
+    name: "",
+    phone: "",
+  };
+
+  const [form, setForm] = useState(emptyForm);
+
+  const fetchUsers = useCallback(async () => {
+    if (!selectedPG) {
+      setUsers([]);
+      setLoading(false);
+      return;
+    }
+
     try {
       setLoading(true);
       setError("");
 
-      const [userResponse, roomResponse] = await Promise.all([
-        API.get("/users"),
-        API.get("/rooms"),
-      ]);
-
-      setUsers(userResponse.data.users || []);
-
-      const roomData = roomResponse.data;
-
-      setRooms(
-        Array.isArray(roomData)
-          ? roomData
-          : roomData.rooms || []
+      const response = await API.get(
+        `/users?pgId=${encodeURIComponent(selectedPG)}`
       );
+
+      setUsers(response.data.users || []);
     } catch (err) {
-      console.error("Fetch Error:", err);
+      console.error("Students Fetch Error:", err.response?.data || err);
+      setUsers([]);
       setError(
-        err.response?.data?.message || "Unable to load users and rooms."
+        err.response?.data?.message || "Unable to load students."
       );
     } finally {
       setLoading(false);
     }
-  };
+  }, [selectedPG]);
 
   useEffect(() => {
-    fetchData();
-  }, []);
+    fetchUsers();
+  }, [fetchUsers]);
 
   const filteredUsers = users.filter((user) => {
     const roomNumber = user.assignedRoom?.roomNumber || "";
 
-    return `${user.name} ${user.email} ${roomNumber}`
-      .toLowerCase()
-      .includes(search.toLowerCase());
+    const text = [
+      user.name,
+      user.email,
+      user.phone,
+      roomNumber,
+    ]
+      .join(" ")
+      .toLowerCase();
+
+    return text.includes(search.toLowerCase());
   });
+
+  const handleEdit = (user) => {
+    setEditId(user._id);
+    setForm({
+      name: user.name || "",
+      phone: user.phone || "",
+    });
+    setError("");
+    setSuccess("");
+    setShowForm(true);
+  };
 
   const handleChange = (e) => {
     setForm((prev) => ({
@@ -84,110 +95,61 @@ function OwnerUsers() {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    if (!selectedPG || !editId) return;
+
     try {
       setSaving(true);
       setError("");
       setSuccess("");
 
-      const payload = {
-        name: form.name.trim(),
-        email: form.email.trim().toLowerCase(),
-        phone: form.phone.trim(),
-        assignedRoom: form.room || null,
-      };
-
-      if (!editId) {
-        if (!form.password || form.password.length < 6) {
-          setError("Password must be at least 6 characters.");
-          return;
+      await API.put(
+        `/users/${editId}?pgId=${encodeURIComponent(selectedPG)}`,
+        {
+          name: form.name.trim(),
+          phone: form.phone.trim(),
         }
+      );
 
-        payload.password = form.password;
-      }
-
-      if (editId) {
-        await API.put(`/users/${editId}`, payload);
-        setSuccess("User and room assignment updated successfully!");
-      } else {
-        await API.post("/users", payload);
-        setSuccess("User added successfully!");
-      }
-
+      setSuccess("Student details updated successfully!");
       setShowForm(false);
-      setForm(emptyForm);
       setEditId(null);
+      setForm(emptyForm);
 
-      await fetchData();
+      await fetchUsers();
     } catch (err) {
-      console.error("Save Error:", err.response?.data || err.message);
-
+      console.error("Student Update Error:", err.response?.data || err);
       setError(
-        err.response?.data?.message || "Unable to save user."
+        err.response?.data?.message || "Unable to update student details."
       );
     } finally {
       setSaving(false);
     }
   };
 
-  const handleEdit = (user) => {
-    setEditId(user._id);
+  const activeUsers = users.filter(
+    (user) => user.isActive !== false
+  ).length;
 
-    setForm({
-      name: user.name || "",
-      email: user.email || "",
-      phone: user.phone || "",
-      password: "",
-      room: user.assignedRoom?._id || "",
-    });
-
-    setError("");
-    setSuccess("");
-    setShowForm(true);
-  };
-
-  const handleDelete = async (id) => {
-    if (!window.confirm("Are you sure you want to delete this user?")) {
-      return;
-    }
-
-    try {
-      setError("");
-      await API.delete(`/users/${id}`);
-      setSuccess("User deleted successfully!");
-      await fetchData();
-    } catch (err) {
-      setError(
-        err.response?.data?.message || "Unable to delete user."
-      );
-    }
-  };
-
-  const activeUsers = users.filter((user) => user.isActive).length;
-
-  const activeRooms = rooms.filter(
-    (room) => room.isActive !== false
-  );
+  const assignedUsers = users.filter(
+    (user) => user.assignedRoom
+  ).length;
 
   return (
     <div className="owner-users-page">
-
       <div className="owner-users-heading">
         <div>
-          <h1>User Management</h1>
-          <p>Manage your registered PG tenants.</p>
+          <h1>Students Management</h1>
+          <p>View and manage students registered with this PG.</p>
         </div>
 
         <button
+          type="button"
           className="owner-user-add-btn"
-          onClick={() => {
-            setEditId(null);
-            setForm(emptyForm);
-            setError("");
-            setSuccess("");
-            setShowForm(true);
-          }}
+          onClick={fetchUsers}
+          disabled={loading || !selectedPG}
         >
-          <UserPlus size={18} /> Add User
+          <RefreshCw size={17} />
+          Refresh
         </button>
       </div>
 
@@ -203,132 +165,157 @@ function OwnerUsers() {
         </p>
       )}
 
-      <div className="owner-users-stats">
-        <div className="owner-users-stat-card">
-          <div className="owner-users-icon purple">
-            <Users />
-          </div>
-          <div>
-            <p>Total Users</p>
-            <h2>{users.length}</h2>
-          </div>
+      {!selectedPG ? (
+        <div className="owner-users-table-card">
+          <p className="owner-users-empty">
+            Please select a PG first.
+          </p>
         </div>
+      ) : (
+        <>
+          <div className="owner-users-stats">
+            <div className="owner-users-stat-card">
+              <div className="owner-users-icon purple">
+                <Users />
+              </div>
+              <div>
+                <p>Total Students</p>
+                <h2>{users.length}</h2>
+              </div>
+            </div>
 
-        <div className="owner-users-stat-card">
-          <div className="owner-users-icon green">
-            <UserPlus />
+            <div className="owner-users-stat-card">
+              <div className="owner-users-icon green">
+                <Users />
+              </div>
+              <div>
+                <p>Active Students</p>
+                <h2>{activeUsers}</h2>
+              </div>
+            </div>
+
+            <div className="owner-users-stat-card">
+              <div className="owner-users-icon purple">
+                <Users />
+              </div>
+              <div>
+                <p>Room Assigned</p>
+                <h2>{assignedUsers}</h2>
+              </div>
+            </div>
           </div>
-          <div>
-            <p>Active Users</p>
-            <h2>{activeUsers}</h2>
-          </div>
-        </div>
-      </div>
 
-      <div className="owner-users-table-card">
-        <div className="owner-users-table-heading">
-          <div>
-            <h2>All Registered Users</h2>
-            <p>View and manage tenant information.</p>
-          </div>
+          <div className="owner-users-table-card">
+            <div className="owner-users-table-heading">
+              <div>
+                <h2>Registered Students</h2>
+                <p>Only students associated with the selected PG are shown.</p>
+              </div>
 
-          <div className="owner-users-search">
-            <Search size={18} />
-            <input
-              placeholder="Search user..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
-        </div>
+              <div className="owner-users-search">
+                <Search size={18} />
+                <input
+                  placeholder="Search student..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+              </div>
+            </div>
 
-        <div className="owner-users-table-wrap">
-          <table className="owner-users-table">
-            <thead>
-              <tr>
-                <th>User</th>
-                <th>Email</th>
-                <th>Phone</th>
-                <th>Room</th>
-                <th>Status</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {loading ? (
-                <tr>
-                  <td colSpan="6" className="owner-users-empty">
-                    Loading users...
-                  </td>
-                </tr>
-              ) : filteredUsers.length > 0 ? (
-                filteredUsers.map((user) => (
-                  <tr key={user._id}>
-                    <td><strong>{user.name}</strong></td>
-
-                    <td>
-                      <Mail size={14} /> {user.email}
-                    </td>
-
-                    <td>
-                      <Phone size={14} /> {user.phone || "-"}
-                    </td>
-
-                    <td>
-                      {user.assignedRoom?.roomNumber || "Not Assigned"}
-                    </td>
-
-                    <td>
-                      <span
-                        className={
-                          user.isActive
-                            ? "owner-user-active"
-                            : "owner-user-inactive"
-                        }
-                      >
-                        {user.isActive ? "Active" : "Inactive"}
-                      </span>
-                    </td>
-
-                    <td>
-                      <div className="owner-user-actions">
-                        <button onClick={() => handleEdit(user)}>
-                          <Pencil size={16} />
-                        </button>
-
-                        <button onClick={() => handleDelete(user._id)}>
-                          <Trash2 size={16} />
-                        </button>
-                      </div>
-                    </td>
+            <div className="owner-users-table-wrap">
+              <table className="owner-users-table">
+                <thead>
+                  <tr>
+                    <th>Student</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>Room</th>
+                    <th>Status</th>
+                    <th>Actions</th>
                   </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan="6" className="owner-users-empty">
-                    No users found.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+                </thead>
+
+                <tbody>
+                  {loading ? (
+                    <tr>
+                      <td colSpan="6" className="owner-users-empty">
+                        Loading students...
+                      </td>
+                    </tr>
+                  ) : filteredUsers.length > 0 ? (
+                    filteredUsers.map((user) => (
+                      <tr key={user._id}>
+                        <td>
+                          <strong>{user.name}</strong>
+                        </td>
+
+                        <td>
+                          <Mail size={14} /> {user.email}
+                        </td>
+
+                        <td>
+                          <Phone size={14} /> {user.phone || "-"}
+                        </td>
+
+                        <td>
+                          {user.assignedRoom?.roomNumber || "Not Assigned"}
+                        </td>
+
+                        <td>
+                          <span
+                            className={
+                              user.isActive !== false
+                                ? "owner-user-active"
+                                : "owner-user-inactive"
+                            }
+                          >
+                            {user.isActive !== false ? "Active" : "Inactive"}
+                          </span>
+                        </td>
+
+                        <td>
+                          <div className="owner-user-actions">
+                            <button
+                              type="button"
+                              title="Edit student"
+                              onClick={() => handleEdit(user)}
+                            >
+                              <Pencil size={16} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td colSpan="6" className="owner-users-empty">
+                        No students found for this PG.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      )}
 
       {showForm && (
         <div className="owner-users-modal-overlay">
           <div className="owner-users-modal">
-
             <div className="owner-users-modal-heading">
               <div>
-                <h2>{editId ? "Edit User" : "Add New User"}</h2>
-                <p>Enter tenant details and assign a room.</p>
+                <h2>Edit Student</h2>
+                <p>Update the student's basic contact details.</p>
               </div>
 
               <button
                 type="button"
-                onClick={() => setShowForm(false)}
+                onClick={() => {
+                  setShowForm(false);
+                  setEditId(null);
+                  setError("");
+                }}
               >
                 <X />
               </button>
@@ -344,71 +331,20 @@ function OwnerUsers() {
                 required
               />
 
-              <label>Email Address</label>
-              <input
-                name="email"
-                type="email"
-                value={form.email}
-                onChange={handleChange}
-                placeholder="Enter email"
-                required
-              />
-
               <label>Phone Number</label>
               <input
                 name="phone"
                 value={form.phone}
                 onChange={handleChange}
                 placeholder="Enter phone number"
-                required
               />
-
-              {!editId && (
-                <>
-                  <label>User Password</label>
-                  <input
-                    name="password"
-                    type="password"
-                    value={form.password}
-                    onChange={handleChange}
-                    placeholder="Minimum 6 characters"
-                    minLength={6}
-                    required
-                  />
-                </>
-              )}
-
-              <label>Assign Room</label>
-
-              <select
-                name="room"
-                value={form.room}
-                onChange={handleChange}
-              >
-                <option value="">No Room Assigned</option>
-
-                {activeRooms.map((room) => {
-                  const available =
-                    Number(room.totalBeds || 0) -
-                    Number(room.occupiedBeds || 0);
-
-                  return (
-                    <option key={room._id} value={room._id}>
-                      Room {room.roomNumber} | {room.roomType} |
-                      Floor: {room.floor} | Rent: ₹{room.rentPerBed} |
-                      {available > 0
-                        ? `${available} beds available`
-                        : "FULL"}
-                    </option>
-                  );
-                })}
-              </select>
 
               <div className="owner-users-form-buttons">
                 <button
                   type="button"
                   onClick={() => {
                     setShowForm(false);
+                    setEditId(null);
                     setError("");
                   }}
                 >
@@ -416,11 +352,7 @@ function OwnerUsers() {
                 </button>
 
                 <button type="submit" disabled={saving}>
-                  {saving
-                    ? "Please wait..."
-                    : editId
-                      ? "Update User"
-                      : "Save User"}
+                  {saving ? "Please wait..." : "Update Student"}
                 </button>
               </div>
             </form>

@@ -1,14 +1,27 @@
 import express from "express";
 import bcrypt from "bcryptjs";
+import mongoose from "mongoose";
 
 import User from "../models/User.js";
 import Room from "../models/Room.js";
+import PG from "../models/PG.js";
 import { protect, ownerOnly } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
 const getUserId = (req) => req.user._id || req.user.id;
 
+const isValidId = (id) => mongoose.Types.ObjectId.isValid(id);
+
+// Verify that the selected PG belongs to the logged-in Owner.
+const verifyOwnerPG = async (pgId, ownerId) => {
+  if (!pgId || !isValidId(pgId)) return null;
+
+  return PG.findOne({
+    _id: pgId,
+    owner: ownerId,
+  });
+};
 
 // ==========================================
 // OWNER PROFILE - GET
@@ -26,18 +39,17 @@ router.get("/profile", protect, ownerOnly, async (req, res) => {
       });
     }
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       profile: user,
     });
   } catch (error) {
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: error.message,
     });
   }
 });
-
 
 // ==========================================
 // OWNER PROFILE - UPDATE
@@ -49,7 +61,7 @@ router.put("/profile", protect, ownerOnly, async (req, res) => {
     const { name, email, phone, pgName, address } = req.body;
     const userId = getUserId(req);
 
-    if (!name || !email) {
+    if (!name?.trim() || !email?.trim()) {
       return res.status(400).json({
         success: false,
         message: "Name and email are required",
@@ -92,19 +104,18 @@ router.put("/profile", protect, ownerOnly, async (req, res) => {
       });
     }
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: "Owner profile updated successfully",
       profile: user,
     });
   } catch (error) {
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: error.message,
     });
   }
 });
-
 
 // ==========================================
 // OWNER CHANGE PASSWORD
@@ -153,29 +164,36 @@ router.put("/change-password", protect, ownerOnly, async (req, res) => {
     user.password = await bcrypt.hash(newPassword, 10);
     await user.save();
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: "Password changed successfully",
     });
   } catch (error) {
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: error.message,
     });
   }
 });
 
-
 // ==========================================
-// USER PROFILE - GET
+// STUDENT PROFILE - GET
 // GET /api/users/my-profile
 // ==========================================
 
 router.get("/my-profile", protect, async (req, res) => {
   try {
+    if (req.user.role !== "User") {
+      return res.status(403).json({
+        success: false,
+        message: "Student access only",
+      });
+    }
+
     const user = await User.findById(getUserId(req))
       .select("-password")
-      .populate("assignedRoom");
+      .populate("assignedRoom")
+      .populate("pg", "pgName address city state");
 
     if (!user) {
       return res.status(404).json({
@@ -184,30 +202,36 @@ router.get("/my-profile", protect, async (req, res) => {
       });
     }
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       profile: user,
     });
   } catch (error) {
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: error.message,
     });
   }
 });
 
-
 // ==========================================
-// USER PROFILE - UPDATE
+// STUDENT PROFILE - UPDATE
 // PUT /api/users/my-profile
 // ==========================================
 
 router.put("/my-profile", protect, async (req, res) => {
   try {
+    if (req.user.role !== "User") {
+      return res.status(403).json({
+        success: false,
+        message: "Student access only",
+      });
+    }
+
     const userId = getUserId(req);
     const { name, email, phone, address } = req.body;
 
-    if (!name || !email) {
+    if (!name?.trim() || !email?.trim()) {
       return res.status(400).json({
         success: false,
         message: "Name and email are required",
@@ -228,8 +252,8 @@ router.put("/my-profile", protect, async (req, res) => {
       });
     }
 
-    const user = await User.findByIdAndUpdate(
-      userId,
+    const user = await User.findOneAndUpdate(
+      { _id: userId, role: "User" },
       {
         name: name.trim(),
         email: normalizedEmail,
@@ -242,7 +266,8 @@ router.put("/my-profile", protect, async (req, res) => {
       }
     )
       .select("-password")
-      .populate("assignedRoom");
+      .populate("assignedRoom")
+      .populate("pg", "pgName address city state");
 
     if (!user) {
       return res.status(404).json({
@@ -251,29 +276,39 @@ router.put("/my-profile", protect, async (req, res) => {
       });
     }
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: "Profile updated successfully",
       profile: user,
     });
   } catch (error) {
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: error.message,
     });
   }
 });
 
-
 // ==========================================
-// USER MY ROOM
+// STUDENT MY ROOM
 // GET /api/users/my-room
 // ==========================================
 
 router.get("/my-room", protect, async (req, res) => {
   try {
-    const user = await User.findById(getUserId(req))
-      .populate("assignedRoom");
+    if (req.user.role !== "User") {
+      return res.status(403).json({
+        success: false,
+        message: "Student access only",
+      });
+    }
+
+    const user = await User.findOne({
+      _id: getUserId(req),
+      role: "User",
+    })
+      .populate("assignedRoom")
+      .populate("pg", "pgName address city state");
 
     if (!user) {
       return res.status(404).json({
@@ -282,352 +317,144 @@ router.get("/my-room", protect, async (req, res) => {
       });
     }
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       room: user.assignedRoom,
+      pg: user.pg,
     });
   } catch (error) {
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: error.message,
     });
   }
 });
 
-
 // ==========================================
-// OWNER - GET ALL USERS
-// GET /api/users
+// OWNER - GET STUDENTS OF SELECTED PG
+// GET /api/users?pgId=PG_ID
 // ==========================================
 
 router.get("/", protect, ownerOnly, async (req, res) => {
   try {
-    const users = await User.find({ role: "User" })
-      .select("-password")
-      .populate("assignedRoom");
+    const { pgId } = req.query;
+    const ownerId = getUserId(req);
 
-    res.status(200).json({
+    if (!pgId || !isValidId(pgId)) {
+      return res.status(400).json({
+        success: false,
+        message: "A valid PG ID is required",
+      });
+    }
+
+    const pg = await verifyOwnerPG(pgId, ownerId);
+
+    if (!pg) {
+      return res.status(403).json({
+        success: false,
+        message: "You do not have access to this PG",
+      });
+    }
+
+    const users = await User.find({
+      role: "User",
+      pg: pg._id,
+    })
+      .select("-password")
+      .populate({
+        path: "assignedRoom",
+        match: { pg: pg._id, owner: ownerId },
+        select: "roomNumber roomType floor totalBeds occupiedBeds rentPerBed",
+      })
+      .sort({ createdAt: -1 });
+
+    return res.status(200).json({
       success: true,
+      pg: {
+        _id: pg._id,
+        pgName: pg.pgName,
+      },
       users,
     });
   } catch (error) {
-    res.status(500).json({
+    console.error("GET PG STUDENTS ERROR:", error);
+
+    return res.status(500).json({
       success: false,
       message: error.message,
     });
   }
 });
 
-
 // ==========================================
-// OWNER - ADD USER
-// POST /api/users
-// ==========================================
-
-router.post("/", protect, ownerOnly, async (req, res) => {
-  try {
-    const {
-      name,
-      email,
-      password,
-      phone,
-      address,
-      assignedRoom,
-    } = req.body;
-
-    if (!name || !email || !password) {
-      return res.status(400).json({
-        success: false,
-        message: "Name, email and password are required",
-      });
-    }
-
-    if (password.length < 6) {
-      return res.status(400).json({
-        success: false,
-        message: "Password must be at least 6 characters",
-      });
-    }
-
-    const normalizedEmail = email.trim().toLowerCase();
-
-    const existingUser = await User.findOne({
-      email: normalizedEmail,
-    });
-
-    if (existingUser) {
-      return res.status(400).json({
-        success: false,
-        message: "Email already registered",
-      });
-    }
-
-    let room = null;
-
-    if (assignedRoom) {
-      room = await Room.findById(assignedRoom);
-
-      if (!room) {
-        return res.status(404).json({
-          success: false,
-          message: "Selected room not found",
-        });
-      }
-
-      const availableBeds =
-        Number(room.totalBeds || 0) -
-        Number(room.occupiedBeds || 0);
-
-      if (availableBeds <= 0) {
-        return res.status(400).json({
-          success: false,
-          message: "Selected room is full",
-        });
-      }
-    }
-
-    const hashedPassword = await bcrypt.hash(password, 10);
-
-    const user = await User.create({
-      name: name.trim(),
-      email: normalizedEmail,
-      password: hashedPassword,
-      phone: phone || "",
-      address: address || "",
-      role: "User",
-      assignedRoom: assignedRoom || null,
-      admissionDate: assignedRoom ? new Date() : null,
-    });
-
-    if (room) {
-      room.occupiedBeds = Number(room.occupiedBeds || 0) + 1;
-      await room.save();
-    }
-
-    const newUser = await User.findById(user._id)
-      .select("-password")
-      .populate("assignedRoom");
-
-    res.status(201).json({
-      success: true,
-      message: "User added successfully",
-      user: newUser,
-    });
-  } catch (error) {
-    console.error("ADD USER ERROR:", error);
-
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
-  }
-});
-
-
-// ==========================================
-// OWNER - UPDATE USER
-// PUT /api/users/:id
+// OWNER - UPDATE STUDENT BASIC DETAILS
+// PUT /api/users/:id?pgId=PG_ID
 // ==========================================
 
 router.put("/:id", protect, ownerOnly, async (req, res) => {
   try {
-    const {
-      name,
-      email,
-      phone,
-      address,
-      assignedRoom,
-      password,
-    } = req.body;
+    const { pgId } = req.query;
+    const ownerId = getUserId(req);
+    const { name, phone } = req.body;
 
-    const user = await User.findOne({
+    if (!isValidId(req.params.id) || !pgId || !isValidId(pgId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid student ID and PG ID are required",
+      });
+    }
+
+    const pg = await verifyOwnerPG(pgId, ownerId);
+
+    if (!pg) {
+      return res.status(403).json({
+        success: false,
+        message: "You do not have access to this PG",
+      });
+    }
+
+    if (name !== undefined && !name.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Student name cannot be empty",
+      });
+    }
+
+    const student = await User.findOne({
       _id: req.params.id,
       role: "User",
+      pg: pg._id,
     });
 
-    if (!user) {
+    if (!student) {
       return res.status(404).json({
         success: false,
-        message: "User not found",
+        message: "Student not found in this PG",
       });
     }
 
-    // Update name
-    if (name !== undefined) {
-      user.name = name.trim();
-    }
+    if (name !== undefined) student.name = name.trim();
+    if (phone !== undefined) student.phone = phone.trim();
 
-    // Update email
-    if (email !== undefined) {
-      const normalizedEmail = email.trim().toLowerCase();
+    await student.save();
 
-      const existingUser = await User.findOne({
-        email: normalizedEmail,
-        _id: { $ne: user._id },
-      });
-
-      if (existingUser) {
-        return res.status(400).json({
-          success: false,
-          message: "Email already registered",
-        });
-      }
-
-      user.email = normalizedEmail;
-    }
-
-    // Update phone and address
-    if (phone !== undefined) user.phone = phone;
-    if (address !== undefined) user.address = address;
-
-    // Update password if provided
-    if (password) {
-      if (password.length < 6) {
-        return res.status(400).json({
-          success: false,
-          message: "Password must be at least 6 characters",
-        });
-      }
-
-      user.password = await bcrypt.hash(password, 10);
-    }
-
-    // ROOM ASSIGNMENT
-    if (Object.prototype.hasOwnProperty.call(req.body, "assignedRoom")) {
-      const oldRoomId = user.assignedRoom
-        ? user.assignedRoom.toString()
-        : null;
-
-      const newRoomId = assignedRoom
-        ? assignedRoom.toString()
-        : null;
-
-      if (oldRoomId !== newRoomId) {
-        let newRoom = null;
-        let oldRoom = null;
-
-        // Check selected room
-        if (newRoomId) {
-          newRoom = await Room.findById(newRoomId);
-
-          if (!newRoom) {
-            return res.status(404).json({
-              success: false,
-              message: "Selected room not found",
-            });
-          }
-
-          const availableBeds =
-            Number(newRoom.totalBeds || 0) -
-            Number(newRoom.occupiedBeds || 0);
-
-          if (availableBeds <= 0) {
-            return res.status(400).json({
-              success: false,
-              message: "Selected room is full",
-            });
-          }
-        }
-
-        // Find previous room
-        if (oldRoomId) {
-          oldRoom = await Room.findById(oldRoomId);
-        }
-
-        // Save new room in user document
-        user.assignedRoom = newRoom ? newRoom._id : null;
-        user.admissionDate = newRoom ? new Date() : null;
-
-        await user.save();
-
-        // Release previous room bed
-        if (oldRoom) {
-          oldRoom.occupiedBeds = Math.max(
-            0,
-            Number(oldRoom.occupiedBeds || 0) - 1
-          );
-
-          await oldRoom.save();
-        }
-
-        // Occupy selected room bed
-        if (newRoom) {
-          newRoom.occupiedBeds =
-            Number(newRoom.occupiedBeds || 0) + 1;
-
-          await newRoom.save();
-        }
-      } else {
-        await user.save();
-      }
-    } else {
-      await user.save();
-    }
-
-    // Return updated user with room details
-    const updatedUser = await User.findById(user._id)
+    const updatedStudent = await User.findById(student._id)
       .select("-password")
-      .populate("assignedRoom");
-
-    res.status(200).json({
-      success: true,
-      message: "User and room assignment updated successfully",
-      user: updatedUser,
-    });
-
-  } catch (error) {
-    console.error("UPDATE USER ERROR:", error);
-
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
-  }
-});
-
-
-// ==========================================
-// OWNER - DELETE USER
-// DELETE /api/users/:id
-// ==========================================
-
-router.delete("/:id", protect, ownerOnly, async (req, res) => {
-  try {
-    const user = await User.findOne({
-      _id: req.params.id,
-      role: "User",
-    });
-
-    if (!user) {
-      return res.status(404).json({
-        success: false,
-        message: "User not found",
+      .populate({
+        path: "assignedRoom",
+        match: { pg: pg._id, owner: ownerId },
+        select: "roomNumber roomType floor totalBeds occupiedBeds rentPerBed",
       });
-    }
 
-    if (user.assignedRoom) {
-      const room = await Room.findById(user.assignedRoom);
-
-      if (room) {
-        room.occupiedBeds = Math.max(
-          0,
-          Number(room.occupiedBeds || 0) - 1
-        );
-
-        await room.save();
-      }
-    }
-
-    await User.findByIdAndDelete(user._id);
-
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
-      message: "User deleted successfully",
+      message: "Student details updated successfully",
+      user: updatedStudent,
     });
   } catch (error) {
-    console.error("DELETE USER ERROR:", error);
+    console.error("UPDATE PG STUDENT ERROR:", error);
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: error.message,
     });

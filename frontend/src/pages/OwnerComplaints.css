@@ -1,346 +1,309 @@
-.owner-complaints-page {
-  padding: 25px;
-  min-height: 100vh;
-  background: #f5f7ff;
-  color: #252b42;
+.owner-admissions {
+  width: 100%;
 }
 
-.complaints-header {
+.admission-header {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  align-items: center;
-  gap: 15px;
-  margin-bottom: 25px;
-}
-
-.complaints-header h2 {
-  font-size: 25px;
-  font-weight: 700;
-  margin: 0 0 7px;
-  color: #252b42;
-}
-
-.complaints-header p {
-  margin: 0;
-  color: #858ba3;
-  font-size: 14px;
-}
-
-.refresh-btn {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 11px 17px;
-  border: none;
-  border-radius: 9px;
-  background: #6655d9;
-  color: white;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.refresh-btn:hover {
-  background: #5140c2;
-}
-
-.refresh-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-/* STATS */
-
-.complaints-stats {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 18px;
-  margin-bottom: 25px;
-}
-
-.complaint-stat-card {
-  display: flex;
-  align-items: center;
-  gap: 15px;
-  background: #fff;
-  padding: 21px;
-  border-radius: 13px;
-  border: 1px solid #edf0f7;
-  box-shadow: 0 4px 15px rgba(40, 50, 90, 0.04);
-}
-
-.complaint-stat-card > svg {
-  color: #6655d9;
-  background: #efedff;
-  padding: 10px;
-  box-sizing: content-box;
-  border-radius: 11px;
-}
-
-.complaint-stat-card h3 {
-  margin: 0 0 5px;
-  font-size: 24px;
-  color: #252b42;
-}
-
-.complaint-stat-card p {
-  margin: 0;
-  font-size: 13px;
-  color: #858ba3;
-}
-
-/* MAIN TABLE CARD */
-
-.complaints-list-card {
-  background: white;
-  border-radius: 14px;
-  padding: 22px;
-  border: 1px solid #edf0f7;
-  box-shadow: 0 4px 15px rgba(40, 50, 90, 0.04);
-}
-
-.complaints-list-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
   gap: 15px;
   margin-bottom: 22px;
 }
 
-.complaints-list-header h3 {
+.admission-header h2 {
+  margin: 0 0 7px;
+  color: #202447;
+  font-size: 23px;
+}
+
+.admission-header p {
   margin: 0;
-  font-size: 19px;
-  color: #252b42;
+  color: #85899e;
+  font-size: 13px;
 }
 
-/* SEARCH */
-
-.complaints-search {
+.admission-refresh {
+  padding: 10px 15px;
   display: flex;
   align-items: center;
-  gap: 9px;
-  width: 290px;
-  padding: 10px 13px;
-  border: 1px solid #e3e6f0;
-  border-radius: 9px;
-  color: #858ba3;
-}
-
-.complaints-search:focus-within {
-  border-color: #6655d9;
-  box-shadow: 0 0 0 3px rgba(102, 85, 217, 0.08);
-}
-
-.complaints-search input {
-  width: 100%;
-  border: none;
-  outline: none;
-  font-size: 13px;
-  color: #252b42;
-  background: transparent;
-}
-
-/* TABLE */
-
-.complaints-table-wrapper {
-  width: 100%;
-  overflow-x: auto;
-}
-
-.complaints-table {
-  width: 100%;
-  min-width: 900px;
-  border-collapse: collapse;
-  text-align: left;
-}
-
-.complaints-table th {
-  padding: 15px 13px;
-  background: #f7f7fc;
-  color: #777e97;
-  font-size: 12px;
-  font-weight: 700;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.complaints-table td {
-  padding: 16px 13px;
-  border-bottom: 1px solid #f0f1f6;
-  color: #555c74;
-  font-size: 13px;
-  vertical-align: middle;
-}
-
-.complaints-table tbody tr:hover {
-  background: #fafaff;
-}
-
-.complaints-table td strong {
-  display: block;
-  color: #252b42;
-  font-size: 13px;
-  margin-bottom: 5px;
-}
-
-.complaints-table td small {
-  display: block;
-  color: #9298aa;
-  font-size: 11px;
-}
-
-.complaints-table td:nth-child(4) {
-  max-width: 220px;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-
-/* STATUS */
-
-.complaint-status-control {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-
-.status-icon {
-  display: flex;
-  align-items: center;
-}
-
-.status-icon.pending {
-  color: #e59a22;
-}
-
-.status-icon.in-progress {
-  color: #397bd8;
-}
-
-.status-icon.resolved {
-  color: #20a46b;
-}
-
-.complaint-status-control select {
-  padding: 8px 9px;
-  border: 1px solid #e5e7ef;
-  border-radius: 7px;
-  outline: none;
+  gap: 8px;
+  border: 1px solid #dedff0;
+  border-radius: 8px;
   background: white;
-  color: #444b62;
-  font-size: 12px;
+  color: #6258d8;
+  font-weight: 600;
   cursor: pointer;
 }
 
-.complaint-status-control select:focus {
-  border-color: #6655d9;
+.admission-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 15px;
+  margin-bottom: 22px;
 }
 
-/* DELETE */
+.admission-stat-card {
+  padding: 19px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: white;
+  border: 1px solid #ececf4;
+  border-radius: 12px;
+}
 
-.delete-complaint-btn {
+.admission-stat-card > svg {
+  width: 40px;
+  height: 40px;
+  padding: 9px;
+  border-radius: 10px;
+  background: #eeedff;
+  color: #675de0;
+}
+
+.admission-stat-card span {
+  color: #85899e;
+  font-size: 12px;
+}
+
+.admission-stat-card h3 {
+  margin: 5px 0 0;
+  color: #25294b;
+  font-size: 23px;
+}
+
+.admission-list {
+  display: grid;
+  gap: 17px;
+}
+
+.admission-card {
+  padding: 21px;
+  background: white;
+  border: 1px solid #ececf4;
+  border-radius: 13px;
+  box-shadow: 0 4px 15px rgba(30,35,80,0.035);
+}
+
+.admission-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.admission-student {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.admission-avatar {
+  width: 46px;
+  height: 46px;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 35px;
-  height: 35px;
-  border: none;
+  border-radius: 50%;
+  background: #eeedff;
+  color: #655be0;
+}
+
+.admission-student h3 {
+  margin: 0 0 5px;
+  color: #292d50;
+  font-size: 16px;
+}
+
+.admission-student p {
+  margin: 3px 0;
+  color: #85899e;
+  font-size: 12px;
+}
+
+.admission-status {
+  padding: 6px 11px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #fff3df;
+  color: #bc781b;
+}
+
+.admission-status.admitted {
+  background: #e4f8ec;
+  color: #16834a;
+}
+
+.admission-status.checked-out {
+  background: #eeeef5;
+  color: #666a82;
+}
+
+.admission-message {
+  margin-top: 17px;
+  padding: 12px;
   border-radius: 8px;
-  color: #e34e5e;
-  background: #fff0f1;
-  cursor: pointer;
-  transition: 0.2s;
-}
-
-.delete-complaint-btn:hover {
-  background: #e34e5e;
-  color: white;
-}
-
-/* EMPTY / LOADING / ERROR */
-
-.complaints-message {
-  padding: 35px 15px;
-  text-align: center;
-  color: #858ba3;
-}
-
-.complaints-message button {
-  margin-top: 12px;
-  padding: 9px 18px;
-  border: none;
-  border-radius: 8px;
-  background: #6655d9;
-  color: white;
-  cursor: pointer;
-}
-
-.complaints-empty {
-  text-align: center;
-  padding: 55px 15px;
-  color: #9298aa;
-}
-
-.complaints-empty svg {
-  color: #aaa3e9;
-  margin-bottom: 12px;
-}
-
-.complaints-empty h3 {
-  color: #343a50;
-  margin: 0 0 8px;
-}
-
-.complaints-empty p {
-  margin: 0;
+  background: #f7f7fc;
+  color: #555a78;
   font-size: 13px;
 }
 
-/* RESPONSIVE */
+.admission-assignment {
+  margin-top: 20px;
+  padding: 17px;
+  border-radius: 10px;
+  background: #f8f8fd;
+}
 
-@media (max-width: 1000px) {
-  .complaints-stats {
-    grid-template-columns: repeat(2, 1fr);
+.admission-assignment h4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+  color: #303454;
+  font-size: 14px;
+}
+
+.admission-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 10px;
+}
+
+.admission-fields select {
+  width: 100%;
+  min-width: 0;
+  padding: 11px;
+  border: 1px solid #dedff0;
+  border-radius: 8px;
+  background: white;
+  outline: none;
+  color: #444966;
+}
+
+.admission-assign-btn {
+  padding: 11px 15px;
+  border: 0;
+  border-radius: 8px;
+  background: #655be0;
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.admission-assign-btn:hover {
+  background: #5147c7;
+}
+
+.admission-assign-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.admission-rent {
+  margin: 12px 0 0;
+  color: #16834a;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.admission-warning {
+  margin: 12px 0 0;
+  color: #bc781b;
+  font-size: 12px;
+}
+
+.admission-details {
+  margin-top: 18px;
+  padding: 15px;
+  border-radius: 9px;
+  background: #f5faf7;
+}
+
+.admission-details p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #505873;
+  font-size: 13px;
+}
+
+.admission-checkout-btn {
+  margin-top: 8px;
+  padding: 10px 15px;
+  border: 0;
+  border-radius: 8px;
+  background: #e94d60;
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.admission-checkout-date {
+  margin: 17px 0 0;
+  color: #777b91;
+  font-size: 13px;
+}
+
+.admission-success,
+.admission-error {
+  margin-bottom: 16px;
+  padding: 12px 15px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.admission-success {
+  background: #e5f8ec;
+  color: #16834a;
+}
+
+.admission-error {
+  background: #ffebed;
+  color: #c93648;
+}
+
+.admission-empty,
+.admission-loading {
+  padding: 45px 20px;
+  text-align: center;
+  border: 1px dashed #d9d9eb;
+  border-radius: 12px;
+  background: white;
+  color: #85899e;
+}
+
+.admission-empty svg {
+  color: #8279e8;
+}
+
+.admission-empty h2,
+.admission-empty h3 {
+  color: #292d50;
+}
+
+@media (max-width: 750px) {
+  .admission-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .admission-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .admission-header {
+    align-items: flex-start;
+    flex-direction: column;
   }
 }
 
-@media (max-width: 650px) {
-  .owner-complaints-page {
+@media (max-width: 480px) {
+  .admission-card {
     padding: 15px;
   }
 
-  .complaints-header {
-    align-items: flex-start;
+  .admission-card-top {
     flex-direction: column;
-  }
-
-  .complaints-stats {
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-  }
-
-  .complaint-stat-card {
-    padding: 14px 10px;
-    gap: 9px;
-  }
-
-  .complaint-stat-card h3 {
-    font-size: 20px;
-  }
-
-  .complaint-stat-card p {
-    font-size: 11px;
-  }
-
-  .complaints-list-card {
-    padding: 15px;
-  }
-
-  .complaints-list-header {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .complaints-search {
-    width: 100%;
-    box-sizing: border-box;
   }
 }

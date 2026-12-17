@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 
 const userSchema = new mongoose.Schema(
   {
+    // BASIC DETAILS
     name: {
       type: String,
       required: true,
@@ -24,11 +25,6 @@ const userSchema = new mongoose.Schema(
     phone: {
       type: String,
       default: "",
-    },
-
-    pgName: {
-      type: String,
-      default: "StayEase PG",
       trim: true,
     },
 
@@ -38,30 +34,50 @@ const userSchema = new mongoose.Schema(
       trim: true,
     },
 
+    // ACCOUNT ROLE
     role: {
       type: String,
-      enum: ["SuperAdmin","Owner", "User"],
+      enum: ["SuperAdmin", "Owner", "User"],
       default: "User",
       required: true,
     },
 
+    // OWNER PROFILE DETAILS
+    pgName: {
+      type: String,
+      default: "StayEase PG",
+      trim: true,
+    },
+
+    // STUDENT PG ASSOCIATION
+    // Set when Owner approves the student's admission.
+    pg: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "PG",
+      default: null,
+      index: true,
+    },
+
+    // STUDENT ROOM ASSIGNMENT
     assignedRoom: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Room",
       default: null,
     },
 
+    // STUDENT ADMISSION DATE
     admissionDate: {
       type: Date,
       default: null,
     },
 
+    // ACCOUNT STATUS
     isActive: {
       type: Boolean,
       default: true,
     },
 
-    // Forgot Password OTP
+    // FORGOT PASSWORD OTP FIELDS
     resetOtpHash: {
       type: String,
       default: null,
@@ -77,13 +93,11 @@ const userSchema = new mongoose.Schema(
       default: 0,
     },
 
-    // 10-minute block after 3 wrong attempts
     resetOtpBlockedUntil: {
       type: Date,
       default: null,
     },
 
-    // OTP verification session
     resetOtpVerifiedUntil: {
       type: Date,
       default: null,
@@ -94,6 +108,11 @@ const userSchema = new mongoose.Schema(
   }
 );
 
+// INDEXES
+userSchema.index({ pg: 1, role: 1 });
+userSchema.index({ assignedRoom: 1 });
+
+// MODEL
 const User = mongoose.model("User", userSchema);
 
 export default User;

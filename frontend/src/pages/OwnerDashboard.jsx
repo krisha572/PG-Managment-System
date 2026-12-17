@@ -1,490 +1,593 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
-  Plus,
-  Edit,
-  Trash2,
-  X,
+  LayoutDashboard,
   Building2,
+  BedDouble,
+  Users,
+  ClipboardList,
+  Wallet,
+  BellRing,
+  Wrench,
+  Contact,
+  Utensils,
+  Megaphone,
+  MessageSquare,
+  ChartNoAxesCombined,
+  Bell,
+  Settings,
+  LogOut,
+  Menu,
+  X,
   RefreshCw,
-  CheckCircle,
-  MapPin,
-  Phone,
+  Plus,
 } from "lucide-react";
 
 import API from "../api";
-import "./OwnerPGManagement.css";
 
-const initialForm = {
-  pgName: "",
-  description: "",
-  address: "",
-  city: "",
-  state: "",
-  pincode: "",
-  contactNumber: "",
-  genderPreference: "Boys",
-  facilities: "",
-  photos: "",
-};
+import OwnerPGManagement from "./OwnerPGManagement";
+import OwnerRooms from "./OwnerRooms";
+import OwnerUsers from "./OwnerUsers";
+import OwnerPayments from "./OwnerPayments";
+import OwnerComplaints from "./OwnerComplaints";
+import OwnerContactMessages from "./OwnerContactMessages";
+import OwnerNotifications from "./OwnerNotifications";
+import OwnerReports from "./OwnerReports";
+import OwnerProfile from "./OwnerProfile";
 
-function OwnerPGManagement() {
-  const [pgs, setPgs] = useState([]);
-  const [form, setForm] = useState(initialForm);
-  const [editingId, setEditingId] = useState(null);
-  const [showForm, setShowForm] = useState(false);
-  const [loading, setLoading] = useState(false);
+import "./OwnerDashboard.css";
+
+const menuItems = [
+  { name: "Dashboard", icon: LayoutDashboard },
+  { name: "PG Management", icon: Building2 },
+  { name: "Rooms & Beds", icon: BedDouble },
+  { name: "Students", icon: Users },
+  { name: "Admissions", icon: ClipboardList },
+  { name: "Payments & Rent", icon: Wallet },
+  { name: "Rent Reminders", icon: BellRing },
+  { name: "Complaints", icon: Wrench },
+  { name: "Visitors", icon: Contact },
+  { name: "Mess Management", icon: Utensils },
+  { name: "Notices", icon: Megaphone },
+  { name: "Contact Messages", icon: MessageSquare },
+  { name: "Reports", icon: ChartNoAxesCombined },
+  { name: "Notifications", icon: Bell },
+  { name: "Settings & Profile", icon: Settings },
+];
+
+function OwnerDashboard() {
+  const [activeMenu, setActiveMenu] = useState("Dashboard");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const [pgList, setPgList] = useState([]);
+  const [selectedPG, setSelectedPG] = useState("");
+
+  const [dashboardData, setDashboardData] = useState({
+    rooms: [],
+    students: [],
+    payments: [],
+    complaints: [],
+  });
+
+  const [loadingPGs, setLoadingPGs] = useState(true);
+  const [loadingDashboard, setLoadingDashboard] = useState(false);
   const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
 
-  const fetchPGs = async () => {
+  // FETCH OWNER'S PG LIST
+  const fetchPGs = useCallback(async () => {
     try {
-      setLoading(true);
+      setLoadingPGs(true);
       setError("");
 
       const response = await API.get("/pgs/my-pgs");
-      setPgs(response.data.pgs || []);
+
+      const list =
+        response.data?.pgs ||
+        response.data?.data ||
+        [];
+
+      setPgList(list);
+
+      setSelectedPG((previous) => {
+        if (previous && list.some((pg) => pg._id === previous)) {
+          return previous;
+        }
+
+        return list[0]?._id || "";
+      });
     } catch (err) {
+      console.error("PG FETCH ERROR:", err);
       setError(
-        err.response?.data?.message ||
-        "PG details load nahi ho payi."
+        err.response?.data?.message || "Unable to load your PGs."
       );
+      setPgList([]);
+      setSelectedPG("");
     } finally {
-      setLoading(false);
+      setLoadingPGs(false);
     }
-  };
+  }, []);
+
+  // FETCH DATA FOR SELECTED PG
+  const fetchDashboardData = useCallback(async () => {
+    if (!selectedPG) {
+      setDashboardData({
+        rooms: [],
+        students: [],
+        payments: [],
+        complaints: [],
+      });
+      return;
+    }
+
+    try {
+      setLoadingDashboard(true);
+      setError("");
+
+      const requests = await Promise.allSettled([
+        API.get(`/rooms?pgId=${selectedPG}`),
+        API.get(`/users?pgId=${selectedPG}`),
+        API.get(`/payments?pgId=${selectedPG}`),
+        API.get(`/complaints?pgId=${selectedPG}`),
+      ]);
+
+      const getArray = (result, keys) => {
+        if (result.status !== "fulfilled") {
+          console.error("MODULE FETCH ERROR:", result.reason);
+          return [];
+        }
+
+        const data = result.value.data;
+
+        for (const key of keys) {
+          if (Array.isArray(data?.[key])) {
+            return data[key];
+          }
+        }
+
+        return Array.isArray(data) ? data : [];
+      };
+
+      setDashboardData({
+        rooms: getArray(requests[0], ["rooms", "data"]),
+        students: getArray(requests[1], ["users", "students", "data"]),
+        payments: getArray(requests[2], ["payments", "data"]),
+        complaints: getArray(requests[3], ["complaints", "data"]),
+      });
+    } catch (err) {
+      console.error("DASHBOARD ERROR:", err);
+      setError("Dashboard data could not be loaded.");
+    } finally {
+      setLoadingDashboard(false);
+    }
+  }, [selectedPG]);
 
   useEffect(() => {
     fetchPGs();
-  }, []);
+  }, [fetchPGs]);
 
-  const handleChange = (e) => {
-    setForm({
-      ...form,
-      [e.target.name]: e.target.value,
-    });
+  useEffect(() => {
+    fetchDashboardData();
+  }, [fetchDashboardData]);
+
+  // SELECT PG
+  const handlePGChange = (event) => {
+    const pgId = event.target.value;
+    setSelectedPG(pgId);
   };
 
-  const openAddForm = () => {
-    setForm(initialForm);
-    setEditingId(null);
-    setShowForm(true);
-    setError("");
-    setMessage("");
+  // REFRESH
+  const handleRefresh = () => {
+    fetchPGs();
+    fetchDashboardData();
   };
 
-  const handleEdit = (pg) => {
-    setForm({
-      pgName: pg.pgName || "",
-      description: pg.description || "",
-      address: pg.address || "",
-      city: pg.city || "",
-      state: pg.state || "",
-      pincode: pg.pincode || "",
-      contactNumber: pg.contactNumber || "",
-      genderPreference: pg.genderPreference || "Boys",
-      facilities: (pg.facilities || []).join(", "),
-      photos: (pg.photos || []).join(", "),
-    });
-
-    setEditingId(pg._id);
-    setShowForm(true);
-    setError("");
-    setMessage("");
+  // LOGOUT
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    window.location.href = "/owner-login";
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const selectedPGData = pgList.find(
+    (pg) => pg._id === selectedPG
+  );
 
-    try {
-      setLoading(true);
-      setError("");
-      setMessage("");
+  const totalRooms = dashboardData.rooms.length;
 
-      const payload = {
-        ...form,
-        facilities: form.facilities
-          .split(",")
-          .map((item) => item.trim())
-          .filter(Boolean),
+  const totalBeds = dashboardData.rooms.reduce(
+    (sum, room) => sum + Number(room.totalBeds || 0),
+    0
+  );
 
-        photos: form.photos
-          .split(",")
-          .map((item) => item.trim())
-          .filter(Boolean),
-      };
+  const occupiedBeds = dashboardData.rooms.reduce(
+    (sum, room) => sum + Number(room.occupiedBeds || 0),
+    0
+  );
 
-      if (editingId) {
-        await API.put(`/pgs/${editingId}`, payload);
-        setMessage("PG updated successfully!");
-      } else {
-        await API.post("/pgs", payload);
-        setMessage("PG created and published successfully!");
-      }
+  const availableBeds = Math.max(totalBeds - occupiedBeds, 0);
 
-      setForm(initialForm);
-      setEditingId(null);
-      setShowForm(false);
+  const occupancy = totalBeds
+    ? Math.round((occupiedBeds / totalBeds) * 100)
+    : 0;
 
-      await fetchPGs();
-    } catch (err) {
-      setError(
-        err.response?.data?.message ||
-        "PG save nahi ho paya."
+  const paidPayments = dashboardData.payments.filter(
+    (payment) => payment.status === "Paid"
+  );
+
+  const pendingPayments = dashboardData.payments.filter(
+    (payment) => payment.status === "Pending"
+  );
+
+  const totalCollection = paidPayments.reduce(
+    (sum, payment) => sum + Number(payment.amount || 0),
+    0
+  );
+
+  const openComplaints = dashboardData.complaints.filter(
+    (complaint) =>
+      complaint.status !== "Resolved"
+  ).length;
+
+  const stats = [
+    {
+      title: "Total Rooms",
+      value: totalRooms,
+      icon: Building2,
+      color: "purple",
+    },
+    {
+      title: "Total Beds",
+      value: totalBeds,
+      icon: BedDouble,
+      color: "blue",
+    },
+    {
+      title: "Occupied Beds",
+      value: occupiedBeds,
+      icon: Users,
+      color: "green",
+    },
+    {
+      title: "Available Beds",
+      value: availableBeds,
+      icon: BedDouble,
+      color: "orange",
+    },
+    {
+      title: "Students",
+      value: dashboardData.students.length,
+      icon: Users,
+      color: "blue",
+    },
+    {
+      title: "Total Collection",
+      value: `₹${totalCollection.toLocaleString("en-IN")}`,
+      icon: Wallet,
+      color: "green",
+    },
+    {
+      title: "Pending Payments",
+      value: pendingPayments.length,
+      icon: BellRing,
+      color: "orange",
+    },
+    {
+      title: "Open Complaints",
+      value: openComplaints,
+      icon: MessageSquare,
+      color: "red",
+    },
+  ];
+
+  // PLACEHOLDER FOR MODULES NOT YET CONNECTED
+  const renderComingSoon = (title) => (
+    <div className="owner-empty-state">
+      <ClipboardList />
+      <h3>{title}</h3>
+      <p>
+        This module will be connected with the selected PG.
+        <br />
+        Please complete its backend and database integration.
+      </p>
+    </div>
+  );
+
+  // MODULE CONTENT
+  const renderModule = () => {
+    if (activeMenu === "Dashboard") {
+      return (
+        <>
+          <div className="owner-welcome-section">
+            <h2>Welcome to StayEase PG</h2>
+            <p>
+              Manage your selected PG and monitor its activities.
+            </p>
+          </div>
+
+          {!selectedPG ? (
+            <div className="owner-empty-state">
+              <Building2 />
+              <h3>No PG Selected</h3>
+              <p>
+                First create a PG in PG Management.
+                Then select it to manage its data.
+              </p>
+              <button
+                className="owner-primary-btn"
+                onClick={() => setActiveMenu("PG Management")}
+              >
+                <Plus size={17} />
+                Create PG
+              </button>
+            </div>
+          ) : (
+            <>
+              {loadingDashboard ? (
+                <div className="owner-loading">
+                  Loading selected PG data...
+                </div>
+              ) : (
+                <>
+                  <div className="owner-stats-grid">
+                    {stats.map((stat) => {
+                      const Icon = stat.icon;
+
+                      return (
+                        <div
+                          className={`owner-stat-card ${stat.color}`}
+                          key={stat.title}
+                        >
+                          <div className="owner-stat-icon">
+                            <Icon />
+                          </div>
+
+                          <div className="owner-stat-info">
+                            <p>{stat.title}</p>
+                            <h3>{stat.value}</h3>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <div className="owner-dashboard-grid">
+                    <div className="owner-panel-card">
+                      <h3>Room Occupancy</h3>
+
+                      <div className="owner-occupancy-info">
+                        <span>Occupied Beds</span>
+                        <strong>{occupancy}%</strong>
+                      </div>
+
+                      <div className="owner-progress-track">
+                        <div
+                          className="owner-progress-bar"
+                          style={{ width: `${occupancy}%` }}
+                        />
+                      </div>
+
+                      <p>
+                        {occupiedBeds} occupied out of {totalBeds} beds
+                      </p>
+                    </div>
+
+                    <div className="owner-panel-card">
+                      <h3>Selected PG</h3>
+                      <p>
+                        <strong>
+                          {selectedPGData?.pgName || "Selected PG"}
+                        </strong>
+                      </p>
+                      <p>
+                        {selectedPGData?.city || ""}
+                        {selectedPGData?.state
+                          ? `, ${selectedPGData.state}`
+                          : ""}
+                      </p>
+                      <p>
+                        Students: {dashboardData.students.length}
+                      </p>
+                    </div>
+                  </div>
+                </>
+              )}
+            </>
+          )}
+        </>
       );
-    } finally {
-      setLoading(false);
     }
-  };
 
-  const handleDelete = async (id) => {
-    const confirmDelete = window.confirm(
-      "Kya aap sach mein ye PG delete karna chahte hain?"
-    );
+    if (activeMenu === "PG Management") {
+      return <OwnerPGManagement />;
+    }
 
-    if (!confirmDelete) return;
-
-    try {
-      setError("");
-      setMessage("");
-
-      await API.delete(`/pgs/${id}`);
-
-      setMessage("PG deleted successfully!");
-      await fetchPGs();
-    } catch (err) {
-      setError(
-        err.response?.data?.message ||
-        "PG delete nahi ho paya."
+    if (!selectedPG) {
+      return (
+        <div className="owner-empty-state">
+          <Building2 />
+          <h3>Select a PG First</h3>
+          <p>
+            Please create or select a PG before opening this module.
+          </p>
+        </div>
       );
+    }
+
+    switch (activeMenu) {
+      case "Rooms & Beds":
+        return (
+          <OwnerRooms
+            selectedPG={selectedPG}
+            onPGChange={setSelectedPG}
+          />
+        );
+
+      case "Students":
+        return <OwnerUsers selectedPG={selectedPG} />;
+
+      case "Payments & Rent":
+        return <OwnerPayments selectedPG={selectedPG} />;
+
+      case "Complaints":
+        return <OwnerComplaints selectedPG={selectedPG} />;
+
+      case "Contact Messages":
+        return <OwnerContactMessages selectedPG={selectedPG} />;
+
+      case "Notifications":
+        return <OwnerNotifications selectedPG={selectedPG} />;
+
+      case "Reports":
+        return <OwnerReports selectedPG={selectedPG} />;
+
+      case "Settings & Profile":
+        return <OwnerProfile selectedPG={selectedPG} />;
+
+      case "Admissions":
+      case "Rent Reminders":
+      case "Visitors":
+      case "Mess Management":
+      case "Notices":
+        return renderComingSoon(activeMenu);
+
+      default:
+        return renderComingSoon(activeMenu);
     }
   };
 
   return (
-    <div className="owner-pg-page">
-
-      {/* PAGE HEADER */}
-
-      <div className="owner-pg-heading">
-        <div>
-          <h1>PG Management</h1>
-          <p>Manage all your PG properties in one place.</p>
-        </div>
-
-        <button
-          className="owner-pg-add-btn"
-          onClick={openAddForm}
-        >
-          <Plus size={19} />
-          Add New PG
-        </button>
-      </div>
-
-      {/* ALERTS */}
-
-      {error && (
-        <div className="owner-pg-alert error">
-          {error}
-        </div>
+    <div className="owner-dashboard">
+      {sidebarOpen && (
+        <div
+          className="owner-sidebar-overlay"
+          onClick={() => setSidebarOpen(false)}
+        />
       )}
 
-      {message && (
-        <div className="owner-pg-alert success">
-          {message}
-        </div>
-      )}
-
-      {/* ADD / EDIT FORM */}
-
-      {showForm && (
-        <div className="owner-pg-form-card">
-
-          <div className="owner-pg-form-heading">
-            <div>
-              <h2>
-                {editingId ? "Edit PG Details" : "Add New PG"}
-              </h2>
-              <p>Enter your property details below.</p>
-            </div>
-
-            <button
-              type="button"
-              className="owner-pg-close"
-              onClick={() => setShowForm(false)}
-            >
-              <X size={21} />
-            </button>
+      <aside className={`owner-sidebar ${sidebarOpen ? "open" : ""}`}>
+        <div className="owner-sidebar-header">
+          <div className="owner-logo">
+            StayEase <span>PG</span>
           </div>
 
-          <form onSubmit={handleSubmit}>
-
-            <div className="owner-pg-form-grid">
-
-              <label>
-                PG Name *
-                <input
-                  name="pgName"
-                  value={form.pgName}
-                  onChange={handleChange}
-                  placeholder="Enter PG name"
-                  required
-                />
-              </label>
-
-              <label>
-                Contact Number *
-                <input
-                  type="tel"
-                  name="contactNumber"
-                  value={form.contactNumber}
-                  onChange={handleChange}
-                  placeholder="Enter contact number"
-                  required
-                />
-              </label>
-
-              <label className="owner-pg-full">
-                Description
-                <textarea
-                  name="description"
-                  value={form.description}
-                  onChange={handleChange}
-                  placeholder="Write about your PG"
-                  rows="3"
-                />
-              </label>
-
-              <label className="owner-pg-full">
-                Full Address *
-                <textarea
-                  name="address"
-                  value={form.address}
-                  onChange={handleChange}
-                  placeholder="Enter complete address"
-                  required
-                  rows="3"
-                />
-              </label>
-
-              <label>
-                City *
-                <input
-                  name="city"
-                  value={form.city}
-                  onChange={handleChange}
-                  placeholder="City"
-                  required
-                />
-              </label>
-
-              <label>
-                State *
-                <input
-                  name="state"
-                  value={form.state}
-                  onChange={handleChange}
-                  placeholder="State"
-                  required
-                />
-              </label>
-
-              <label>
-                Pincode *
-                <input
-                  name="pincode"
-                  value={form.pincode}
-                  onChange={handleChange}
-                  placeholder="Pincode"
-                  required
-                />
-              </label>
-
-              <label>
-                Gender Preference *
-                <select
-                  name="genderPreference"
-                  value={form.genderPreference}
-                  onChange={handleChange}
-                  required
-                >
-                  <option value="Boys">Boys</option>
-                  <option value="Girls">Girls</option>
-                  <option value="Co-living">Co-living</option>
-                </select>
-              </label>
-
-              <label className="owner-pg-full">
-                Facilities
-                <input
-                  name="facilities"
-                  value={form.facilities}
-                  onChange={handleChange}
-                  placeholder="WiFi, AC, Food, Parking (comma separated)"
-                />
-              </label>
-
-              <label className="owner-pg-full">
-                Photo URLs
-                <textarea
-                  name="photos"
-                  value={form.photos}
-                  onChange={handleChange}
-                  placeholder="Paste image URLs separated by commas"
-                  rows="2"
-                />
-              </label>
-
-            </div>
-
-            <div className="owner-pg-form-actions">
-              <button
-                type="button"
-                className="owner-pg-cancel-btn"
-                onClick={() => setShowForm(false)}
-              >
-                Cancel
-              </button>
-
-              <button
-                type="submit"
-                className="owner-pg-submit-btn"
-                disabled={loading}
-              >
-                {loading
-                  ? "Saving..."
-                  : editingId
-                  ? "Update PG"
-                  : "Create & Publish PG"}
-              </button>
-            </div>
-
-          </form>
-        </div>
-      )}
-
-      {/* PG LIST */}
-
-      <div className="owner-pg-list-heading">
-        <div>
-          <h2>My PG Properties</h2>
-          <p>{pgs.length} properties registered</p>
-        </div>
-
-        <button
-          className="owner-pg-refresh"
-          onClick={fetchPGs}
-          disabled={loading}
-        >
-          <RefreshCw size={17} />
-          Refresh
-        </button>
-      </div>
-
-      {loading && pgs.length === 0 ? (
-        <div className="owner-pg-empty">
-          <p>Loading PG details...</p>
-        </div>
-      ) : pgs.length === 0 ? (
-        <div className="owner-pg-empty">
-          <Building2 size={48} />
-
-          <h2>No PG Added Yet</h2>
-
-          <p>
-            Add your first PG property to start managing it.
-          </p>
-
           <button
-            className="owner-pg-add-btn"
-            onClick={openAddForm}
+            className="owner-close-btn"
+            onClick={() => setSidebarOpen(false)}
+            aria-label="Close menu"
           >
-            <Plus size={18} />
-            Add Your First PG
+            <X />
           </button>
         </div>
-      ) : (
-        <div className="owner-pg-grid">
 
-          {pgs.map((pg) => (
-            <div className="owner-pg-card" key={pg._id}>
+        <nav className="owner-sidebar-menu">
+          {menuItems.map((item) => {
+            const Icon = item.icon;
 
-              {pg.photos?.[0] ? (
-                <img
-                  src={pg.photos[0]}
-                  alt={pg.pgName}
-                  className="owner-pg-image"
-                />
-              ) : (
-                <div className="owner-pg-image-placeholder">
-                  <Building2 size={45} />
-                </div>
-              )}
+            return (
+              <button
+                key={item.name}
+                className={`owner-menu-item ${
+                  activeMenu === item.name ? "active" : ""
+                }`}
+                onClick={() => {
+                  setActiveMenu(item.name);
+                  setSidebarOpen(false);
+                }}
+              >
+                <Icon />
+                <span>{item.name}</span>
+              </button>
+            );
+          })}
+        </nav>
 
-              <div className="owner-pg-card-body">
-
-                <div className="owner-pg-card-title">
-                  <h3>{pg.pgName}</h3>
-
-                  <span className="owner-pg-published">
-                    <CheckCircle size={14} />
-                    Published
-                  </span>
-                </div>
-
-                <p className="owner-pg-description">
-                  {pg.description || "No description added."}
-                </p>
-
-                <div className="owner-pg-detail">
-                  <MapPin size={16} />
-                  <span>
-                    {pg.address}, {pg.city}, {pg.state} - {pg.pincode}
-                  </span>
-                </div>
-
-                <div className="owner-pg-detail">
-                  <Phone size={16} />
-                  <span>{pg.contactNumber}</span>
-                </div>
-
-                <p className="owner-pg-gender">
-                  For: {pg.genderPreference}
-                </p>
-
-                <div className="owner-pg-facilities">
-                  {(pg.facilities || []).map((facility, index) => (
-                    <span key={index}>{facility}</span>
-                  ))}
-                </div>
-
-                <div className="owner-pg-card-actions">
-
-                  <button
-                    className="owner-pg-edit-btn"
-                    onClick={() => handleEdit(pg)}
-                  >
-                    <Edit size={16} />
-                    Edit
-                  </button>
-
-                  <button
-                    className="owner-pg-delete-btn"
-                    onClick={() => handleDelete(pg._id)}
-                  >
-                    <Trash2 size={16} />
-                    Delete
-                  </button>
-
-                </div>
-
-              </div>
-            </div>
-          ))}
-
+        <div className="owner-sidebar-footer">
+          <button
+            className="owner-logout-btn"
+            onClick={handleLogout}
+          >
+            <LogOut size={19} />
+            Logout
+          </button>
         </div>
-      )}
+      </aside>
 
+      <main className="owner-main">
+        <header className="owner-topbar">
+          <div className="owner-topbar-left">
+            <button
+              className="owner-menu-toggle"
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Open menu"
+            >
+              <Menu />
+            </button>
+
+            <h1 className="owner-page-title">
+              {activeMenu}
+            </h1>
+          </div>
+
+          <div className="owner-topbar-right">
+            {loadingPGs ? (
+              <span>Loading PGs...</span>
+            ) : (
+              <div className="owner-pg-selector">
+                <label htmlFor="owner-pg-select">
+                  Select Your PG
+                </label>
+
+                <select
+                  id="owner-pg-select"
+                  value={selectedPG}
+                  onChange={handlePGChange}
+                >
+                  <option value="">Select PG</option>
+
+                  {pgList.map((pg) => (
+                    <option key={pg._id} value={pg._id}>
+                      {pg.pgName}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {selectedPGData?.isPublished && (
+              <span className="owner-pg-status">
+                Published
+              </span>
+            )}
+
+            <button
+              className="owner-notification-btn"
+              onClick={() => setActiveMenu("Notifications")}
+              title="Notifications"
+            >
+              <Bell size={19} />
+            </button>
+
+            <button
+              className="owner-notification-btn"
+              onClick={handleRefresh}
+              title="Refresh"
+            >
+              <RefreshCw size={18} />
+            </button>
+          </div>
+        </header>
+
+        <section className="owner-content">
+          {error && (
+            <div className="owner-error-message">
+              {error}
+            </div>
+          )}
+
+          {renderModule()}
+        </section>
+      </main>
     </div>
   );
 }
 
-export default OwnerPGManagement;
+export default OwnerDashboard;
